@@ -1,0 +1,89 @@
+from collections.abc import Generator
+from contextlib import contextmanager
+from typing import Self
+
+from .s00_constants import AF_INET, IPPROTO_TCP, RECV_BUFFER_SIZE, SOCK_STREAM, SOMAXCONN
+from .s01_wsa_startup import wsa_cleanup, wsa_startup
+from .s02_socket_handle import socket_close, socket_create
+from .s05_bind import set_exclusive_addr_use, socket_bind
+from .s06_listen import socket_listen
+from .s07_accept import socket_accept
+from .s08_connect import socket_connect
+from .s09_send_recv import recv_exact, recv_message, send_all, send_message, socket_recv
+
+
+# ---- WSAStartup / WSACleanup 包成 with 用 finally 因為出錯也要 cleanup ----
+@contextmanager
+def winsock() -> Generator[None]:
+    wsa_startup()
+    try:
+        yield
+    finally:
+        wsa_cleanup()
+
+
+# ---- s02 ~ s09 包成 class 因為把 handle 存在物件裡 不用到處傳 ----
+class MySocket:
+
+    # handle 可以從外面帶進來 因為 accept 拿到的 client 已經有 handle
+    def __init__(self, handle: int | None = None) -> None:
+        self.handle: int | None = (
+            handle if handle is not None
+            else socket_create(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+        )
+
+    # 檢查 handle 還在 因為 close 之後 handle 是 None
+    def _require_open(self) -> int:
+        if self.handle is None:
+            raise OSError("socket is closed")
+        return self.handle
+
+    # 先設獨佔再 bind 因為 setsockopt 要在 bind 之前
+    def bind(self, ip: str, port: int, exclusive: bool = True) -> None:
+        handle = self._require_open()
+        if exclusive:
+            set_exclusive_addr_use(handle)
+        socket_bind(handle, ip, port)
+
+    def listen(self, backlog: int = SOMAXCONN) -> None:
+        socket_listen(self._require_open(), backlog)
+
+    # client 也包成 MySocket 因為收送用法要一樣
+    def accept(self) -> tuple["MySocket", tuple[str, int]]:
+        client, addr = socket_accept(self._require_open())
+        return MySocket(client), addr
+
+    def connect(self, ip: str, port: int) -> None:
+        socket_connect(self._require_open(), ip, port)
+
+    def send_all(self, data: bytes) -> None:
+        send_all(self._require_open(), data)
+
+    def recv(self, size: int = RECV_BUFFER_SIZE) -> bytes:
+        return socket_recv(self._require_open(), size)
+
+    def recv_exact(self, size: int) -> bytes:
+        return recv_exact(self._require_open(), size)
+
+    # 遊戲用這組 因為每次猜測跟回覆都是一則訊息
+    def send_message(self, text: str) -> None:
+        send_message(self._require_open(), text)
+
+    def recv_message(self) -> str:
+        return recv_message(self._require_open())
+
+    # 關完設成 None 因為同一個 handle 只能關一次
+    def close(self) -> None:
+        if self.handle is not None:
+            socket_close(self.handle)
+            self.handle = None
+
+    # 支援 with 因為離開區塊要自動 close
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def __repr__(self) -> str:
+        return f"MySocket(handle={self.handle})"
