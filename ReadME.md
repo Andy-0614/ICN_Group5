@@ -1,10 +1,21 @@
-# ReadME
+<p align="center">
+  <img src="./docs/icon.png" alt="1A2B" width="128" height="128" />
+</p>
 
-[![release](https://img.shields.io/badge/release-v0.1.0-d9915c)](https://github.com/Andy-0614/ICN_Group5/releases/tag/v0.1.0) [![license](https://img.shields.io/badge/license-MIT-e8c7a2)](LICENSE) ![python](https://img.shields.io/badge/python-3.14-4a3a2e)
+# 1A2B
 
-## 示範
+![Language: Python](https://img.shields.io/badge/Language-Python-3776AB?logo=python&logoColor=white)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white)
+![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4)
+[![Release](https://img.shields.io/github/v/release/Andy-0614/ICN_Group5)](https://github.com/Andy-0614/ICN_Group5/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![demo](docs/demo/demo.gif)
+多人連線的 1A2B 猜數字遊戲。不使用 Python 的 `socket` 模組，用 Winsock（ws2_32）從頭實作 socket。Server 與 Client 都有 cli、app、web 三種介面，任何介面之間都能互相連線。
+
+<p align="center">
+  <img src="docs/demo/demo.gif" alt="demo" width="320" />
+</p>
 
 <details><summary>展開查看示例圖</summary>
 
@@ -14,67 +25,67 @@
 
 </details>
 
-## Format
+## 功能
 
-禁止魔法數字
-要在上面 define
-
-## Rule
-
-based on create your socket from scratch my answer is no for using node:net
-
-我的解讀是在 python 禁用 socket 所以我用 ws2 實作 mysocket
-
-## Game
-
-做一個 1a2b 的遊戲
-
-client 用 cli 傳送四位數字
-
-然後 server 回傳幾A幾B
-
-直到猜對
-
-( 可以多人比賽 )
-
-後續可以加上 GUI
-
-## Path
-
-Python uv 3.14
-use uv add
-
-## 把 .env.example 重新命名成 .env 
-
-填入資料 就可以自己架設
-
-## run
-
-uv run src/server.py == uv run src/server.py cli
-uv run src/server.py app
-
-uv run src/server.py web == uv run src/server.py web local
-uv run src/server.py web cloudflare
-uv run src/server.py web ngrok
-
-公開架設方法見 docs/deploy.md
-
-uv run src/client.py == uv run src/client.py cli
-uv run src/client.py web
-uv run src/client.py app
+- **多人比賽**：所有人進入遊戲並按下開始，回合才會開始，大家同時猜同一組答案。
+- **三種介面**：終端機（cli）、桌面視窗（app）、瀏覽器（web），Server 與 Client 可以任意搭配。
+- **筆記格**：點一下標成可能的數字，點兩下標成不可能，再點一下清除。
+- **猜測冷卻**：每次猜測之間有冷卻時間，避免連續亂猜。
+- **公開架設**：web 模式可以透過區網、Cloudflare tunnel 或 ngrok 對外開放，手機掃 QR code 就能玩。
+- **監控頁**：Server 端可以看到連線統計、排名與答案。
 
 ## 快速開始
 
-```
+需要 Windows 與 [uv](https://docs.astral.sh/uv/)。
+
+```sh
 uv sync
-uv run src/server.py [cli|app|web]
-uv run src/client.py [cli|app|web]
 ```
 
-## 公開架設
+先開 Server，再開 Client：
 
-見 [docs/deploy.md](docs/deploy.md)
+```sh
+uv run src/server.py
+uv run src/client.py
+```
+
+### 執行模式
+
+| 指令 | 說明 |
+| --- | --- |
+| `uv run src/server.py` | Server 終端機模式，等於 `cli` |
+| `uv run src/server.py app` | Server 桌面監控視窗 |
+| `uv run src/server.py web` | Server 網頁模式，等於 `web local` |
+| `uv run src/server.py web cloudflare` | 用 Cloudflare tunnel 公開 |
+| `uv run src/server.py web ngrok` | 用 ngrok 公開 |
+| `uv run src/client.py` | Client 終端機模式，等於 `cli` |
+| `uv run src/client.py app` | Client 桌面視窗 |
+| `uv run src/client.py web [web_port]` | Client 網頁版，會自動開啟瀏覽器 |
+
+### 終端機指令
+
+| 輸入 | 動作 |
+| --- | --- |
+| `j` | 進入遊戲 |
+| `s` | 準備開始，再按一次取消 |
+| 四位數字 | 猜答案 |
+| `x` | 離開這一回合，回到大廳 |
+| `q` | 離線 |
+
+## 設定
+
+- `config.json`：遊戲設定與執行狀態，沒有這個檔案時會用預設值，執行後會自動建立。可以調整 `len`（答案位數）、`guess_delay`（猜測冷卻秒數）、`port`（遊戲 port）、`web_port`、`server_web_port`。
+- `.env`：公開架設用。把 `.env.example` 複製成 `.env` 再填值，`.env` 不會被 push。
+
+## 文件
+
+- [公開架設](docs/deploy.md)：區網、Cloudflare tunnel、ngrok 的設定步驟
+- [開發筆記](docs/development.md)：專案規則與設計想法
 
 ## 更新內容
 
-每一版的更新內容見 [Releases](https://github.com/Andy-0614/ICN_Group5/releases)
+每一版的更新內容見 [Releases](https://github.com/Andy-0614/ICN_Group5/releases)。
+
+## 授權
+
+本專案使用 MIT 授權，詳見 [LICENSE](LICENSE)。
