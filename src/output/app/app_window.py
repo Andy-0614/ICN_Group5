@@ -1,0 +1,177 @@
+import tkinter as tk
+from collections.abc import Callable
+
+from game.client_state import ClientState
+from game.rules import duplicate_positions
+from interface import theme
+from game.note_marks import MARKS_HINT
+from output.app.marks_grid import draw_marks
+from output.app.painter import Painter, prepare_windows
+from output.icon_metrics import icon_size_for_text
+from output.app.svg_icons import render as render_icon
+from output.labels import header_labels
+
+WIDTH, HEIGHT, PAD = 440, 680, 16
+BOX_GAP, BOX_MAX = 10, 94
+HISTORY_ROW = 34
+KEY_W, KEY_H, KEY_STEP_X, KEY_STEP_Y, KEY_TOP = 96, 76, 116, 92, 254
+HISTORY_COLUMNS = (WIDTH / 2 - 80, WIDTH / 2 + 80)
+LOBBY_BUTTON = (240, 64)
+HEADER_Y, PLAYER_SIZE = 28, 18
+CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
+LOBBY_TOP = 276
+
+
+class AppWindow:
+    def __init__(self, on_action: Callable[[str], None], default_target: str) -> None:
+        prepare_windows()
+        self.on_action = on_action
+        self._after = ""
+
+        self.root = tk.Tk()
+        self.root.title("1A2B")
+        self.root.configure(bg=theme.BG)
+        self.root.resizable(False, False)
+        self.canvas = tk.Canvas(self.root, width=WIDTH, height=HEIGHT, bg=theme.BG, highlightthickness=0)
+        self.canvas.pack()
+        self.paint = Painter(self.canvas, on_action)
+        self.paint.on_swipe(lambda: on_action("swipe"))
+        self.target_entry = tk.Entry(self.root, font=(theme.FONT_FAMILY, 14), bg=theme.PANEL, fg=theme.TEXT,
+                                     insertbackground=theme.TEXT, relief="flat", justify="center")
+        self.target_entry.insert(0, default_target)
+        self.target_entry.bind("<Return>", lambda _: self.on_action("connect"))
+
+    def target_text(self) -> str:
+        return self.target_entry.get()
+
+    def every(self, ms: int, task: Callable[[], None]) -> None:
+        def tick() -> None:
+            task()
+            self._after = self.root.after(ms, tick)
+        self._after = self.root.after(ms, tick)
+
+    def on_close(self, callback: Callable[[], None]) -> None:
+        self.root.protocol("WM_DELETE_WINDOW", callback)
+
+    def run(self) -> None:
+        self.root.mainloop()
+
+    def destroy(self) -> None:
+        if self._after:
+            self.root.after_cancel(self._after)
+        self.root.destroy()
+
+    def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]]) -> None:
+        self.canvas.delete("all")
+        labels = header_labels(state)
+        if not state.online:
+            self._draw_connect(labels)
+        elif not state.playing:
+            self._draw_lobby(state, labels)
+        elif view == "keypad":
+            self._draw_keypad_view(state, labels, typed)
+        else:
+            self._draw_note_view(state, labels, typed, marks)
+        action = "cmd:x" if state.playing else "cmd:q" if state.online else "exit"
+        self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, theme.TEXT, action)
+
+    def _draw_connect(self, labels: dict[str, str]) -> None:
+        self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
+        self.paint.text(WIDTH / 2, 222, "連線目標", 14, theme.MUTED)
+        self.paint.rect(PAD + 44, 242, WIDTH - 2 * PAD - 88, 48, theme.PANEL, self.paint.new_tag())
+        self.canvas.create_window(WIDTH / 2, 266, window=self.target_entry, width=WIDTH - 2 * PAD - 112, height=30)
+        self.target_entry.focus_set()
+        tag = self.paint.new_tag()
+        self.paint.rect((WIDTH - 240) / 2, 310, 240, 64, theme.BOX, tag)
+        self.paint.text(WIDTH / 2, 342, "連線", 22, theme.BOX_TEXT, bold=True, tag=tag)
+        self.paint.bind(tag, "connect")
+        self.paint.text(WIDTH / 2, 410, labels["notice"], 14, theme.MUTED, max_width=WIDTH - 2 * PAD)
+
+    def _draw_lobby(self, state: ClientState, labels: dict[str, str]) -> None:
+        self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
+        self.paint.text(WIDTH / 2, 206, labels["server"], 14, theme.MUTED)
+        self.paint.text(WIDTH / 2, 240, labels["lobby"], 16, theme.TEXT)
+        if state.on:
+            self._lobby_button(LOBBY_TOP, theme.BOX_DISABLED, theme.MUTED, "", "遊戲進行中", "")
+        elif state.ready:
+            self._lobby_button(LOBBY_TOP, theme.PANEL, theme.WARN, "", "取消準備", "cmd:s")
+        elif state.entered:
+            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "開始遊戲", "cmd:s")
+        else:
+            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
+        self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
+                        anchor="n", max_width=WIDTH - 2 * PAD)
+
+    def _lobby_button(self, top: int, fill: str, ink: str, icon: str, text: str, action: str) -> None:
+        tag = self.paint.new_tag()
+        self.paint.rect((WIDTH - LOBBY_BUTTON[0]) / 2, top, *LOBBY_BUTTON, fill, tag)
+        center_y = top + LOBBY_BUTTON[1] / 2
+        if icon:
+            self.paint.icon_text(WIDTH / 2, center_y, icon, text, 22, ink, tag=tag)
+        else:
+            self.paint.text(WIDTH / 2, center_y, text, 20, ink, bold=True, tag=tag)
+        if action:
+            self.paint.bind(tag, action)
+
+    def _draw_header(self, labels: dict[str, str]) -> None:
+        self.paint.text(PAD, HEADER_Y, labels["number"], PLAYER_SIZE, theme.PLAYER, anchor="w", bold=True)
+        self.paint.text(PAD, 60, labels["first"], 15, theme.TEXT, anchor="w")
+        self.paint.text(WIDTH - PAD, 60, labels["winners"], 15, theme.TEXT, anchor="e")
+
+    def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: str,
+                        marks: list[list[int]]) -> None:
+        self._draw_header(labels)
+        self._digit_boxes(84, state.length, typed, height=84)
+        bottom = draw_marks(self.paint, PAD, 210, WIDTH - 2 * PAD, 160, marks)
+        self.paint.text(WIDTH / 2, bottom + 8, MARKS_HINT, 12, theme.MUTED, anchor="n")
+        self._history(bottom + 84, state)
+        self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "keyboard", 28, theme.TEXT, "view:keypad")
+
+    def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: str) -> None:
+        self._draw_header(labels)
+        self._digit_boxes(84, state.length, typed, height=84)
+        self.paint.text(WIDTH / 2, 211, labels["notice"], 20, theme.WARN, bold=True, max_width=WIDTH - 2 * PAD)
+        for index in range(9):
+            digit = str(index + 1)
+            self._key(index % 3, index // 3, f"digit:{digit}", text=digit)
+        self._key(0, 3, "digit:0", text="0")
+        self._key(1, 3, "submit", icon="send", color=theme.ACCENT, span=2)
+        self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "notebook-text", 28, theme.TEXT, "view:note")
+
+    def _digit_boxes(self, top: int, length: int, typed: str, height: int) -> None:
+        size = int(min(BOX_MAX, (WIDTH - 2 * PAD - BOX_GAP * (length - 1)) / length))
+        left = (WIDTH - size * length - BOX_GAP * (length - 1)) / 2
+        duplicates = duplicate_positions(typed)
+        tag = self.paint.new_tag()
+        for index in range(length):
+            x = left + index * (size + BOX_GAP)
+            self.paint.rect(x, top, size, height, theme.ERROR if index in duplicates else theme.BOX, tag)
+            if index < len(typed):
+                self.paint.text(x + size / 2, top + height / 2, typed[index], 44, theme.BOX_TEXT, bold=True, tag=tag)
+        self.paint.bind(tag, "backspace")
+
+    def _history(self, top: float, state: ClientState) -> None:
+        for x, title in zip(HISTORY_COLUMNS, ("guess", "1a2b")):
+            self.paint.text(x, top, title, 14, theme.MUTED)
+        max_rows = int((HEIGHT - 64 - top) // HISTORY_ROW)
+        win_result = f"{state.length}A0B"
+        for row, item in enumerate(state.history[:max_rows]):
+            y = top + HISTORY_ROW * (row + 1)
+            color = theme.ACCENT if item["result"] == win_result else theme.TEXT
+            for x, value in zip(HISTORY_COLUMNS, (item["guess"], item["result"])):
+                self.paint.text(x, y, value, 20, color, bold=True)
+
+    def _key(self, col: int, row: int, action: str, text: str = "", icon: str = "", color: str = theme.KEY,
+             span: int = 1) -> None:
+        width = KEY_W + (span - 1) * KEY_STEP_X
+        center_x = WIDTH / 2 + (col - 1 + (span - 1) / 2) * KEY_STEP_X
+        top = KEY_TOP + row * KEY_STEP_Y
+        center_y = top + KEY_H / 2
+        tag = self.paint.new_tag()
+        ink = theme.BOX_TEXT if color == theme.ACCENT else theme.TEXT
+        self.paint.rect(center_x - width / 2, top, width, KEY_H, color, tag)
+        if icon:
+            self.paint.image(center_x, center_y, ("icon", icon, 28, ink), lambda: render_icon(icon, 28, ink), tag=tag)
+        else:
+            self.paint.text(center_x, center_y, text, 28, ink, bold=True, tag=tag)
+        self.paint.bind(tag, action)

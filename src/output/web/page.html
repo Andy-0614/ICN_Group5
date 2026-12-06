@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1A2B</title>
+<style>
+  @font-face { font-family: "Noto Sans TC"; src: local("Noto Sans TC"), url("/assets/fonts/NotoSansTC-VF.ttf"); font-weight: 100 900; }
+  :root {
+    --bg: __BG__; --panel: __PANEL__; --line: __LINE__; --text: __TEXT__; --muted: __MUTED__;
+    --box: __BOX__; --box-disabled: __BOX_DISABLED__; --box-text: __BOX_TEXT__; --key: __KEY__;
+    --player: __PLAYER__; --accent: __ACCENT__; --maybe: __MAYBE__; --excluded: __EXCLUDED__; --warn: __WARN__; --error: __ERROR__;
+    --cjk-lift: -0.06em;
+    --x-size: __X_SIZE_EM__em;
+    --font: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; touch-action: pan-y; }
+  * { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
+  body { margin: 0; display: grid; place-items: center; background: __OUTER__; color: var(--text); font-family: var(--font); }
+  button { font-family: var(--font); }
+
+  .app { position: relative; width: min(100vw, 440px); height: min(100dvh, 720px); background: var(--bg); padding: 16px; display: flex; gap: 24px; user-select: none; }
+  .view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+
+  .header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+  .title-row { display: flex; justify-content: space-between; align-items: center; margin-right: -6px; }
+  .player { color: var(--player); font-size: 18px; font-weight: 700; line-height: 1; position: relative; top: var(--cjk-lift); }
+  .row { display: flex; justify-content: space-between; font-size: 15px; }
+
+  .boxes { display: flex; justify-content: center; gap: 10px; cursor: pointer; }
+  .box { flex: 1 1 0; max-width: 94px; aspect-ratio: 94 / 84; border-radius: 12px; background: var(--box); color: var(--box-text); display: grid; place-items: center; font-size: clamp(28px, 10vw, 44px); font-weight: 700; }
+  .box.duplicate { background: var(--error); }
+  .notice { min-height: 34px; white-space: pre-line; line-height: 1.5; text-align: center; color: var(--muted); font-size: 13px; padding: 8px 0; }
+  #keypad-view .notice { flex: 1; display: grid; place-items: center; color: var(--warn); font-size: 20px; font-weight: 700; padding: 12px 0; }
+
+  .marks { margin-top: 16px; display: grid; grid-template-columns: auto repeat(10, 1fr); gap: 3px; align-items: center; }
+  .mark-row { display: contents; }
+  .marks .label { color: var(--muted); font-size: 12px; padding-right: 6px; white-space: nowrap; }
+  .mark { aspect-ratio: 1; max-height: 34px; border: none; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: clamp(11px, 3.4vw, 16px); cursor: pointer; padding: 0; position: relative; }
+  .mark.maybe { color: var(--maybe); font-weight: 700; }
+  .mark.not { color: var(--excluded); font-weight: 700; }
+  .mark.maybe::after { content: ""; position: absolute; left: 36%; top: 16%; width: 24%; height: 48%; border: solid var(--maybe); border-width: 0 2px 2px 0; border-radius: 1px; transform: rotate(40deg); }
+  .mark.not::after { content: ""; position: absolute; left: 16%; right: 16%; top: 50%; border-top: 2px solid var(--excluded); border-radius: 1px; transform: rotate(-45deg); }
+  .marks-hint { color: var(--muted); font-size: 12px; line-height: 1.5; white-space: pre-line; text-align: center; margin-top: 6px; }
+
+  .history { flex: 1; overflow-y: auto; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; text-align: center; }
+  th { color: var(--muted); font-weight: 400; font-size: 14px; padding-bottom: 6px; }
+  td { padding: 3px 0; font-size: 20px; font-weight: 700; }
+  td.win { color: var(--accent); }
+
+  .bar { display: flex; justify-content: center; margin-top: 12px; }
+  .icon-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; display: grid; place-items: center; }
+  .icon-btn svg, .key svg, .start svg { width: 28px; height: 28px; display: block; }
+  .quit { font-size: 18px; padding: 4px; }
+  .quit svg { width: var(--x-size); height: var(--x-size); }
+
+  .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
+  .key.send { grid-column: span 2; }
+  .key { height: clamp(56px, 10dvh, 76px); border: none; border-radius: 12px; background: var(--key); color: var(--text); font-size: 28px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+  .key.send { background: var(--accent); color: var(--box-text); }
+
+  .lobby { align-items: center; justify-content: flex-start; padding-top: 16dvh; }
+  .title { font-size: 64px; font-weight: 700; }
+  .lobby .server { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  .start { margin-top: 24px; width: 240px; height: 72px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; }
+  .start:disabled { background: var(--box-disabled); color: var(--muted); cursor: default; }
+  .start .icon { display: block; line-height: 0; }
+  .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
+  .start:disabled .icon, .start.cancel .icon { display: none; }
+  .lobby-btn { height: 64px; margin-top: 28px; }
+  .lobby-btn .icon-play, .lobby-btn.ready .icon-enter { display: none; }
+  .lobby-btn.ready .icon-play { display: block; }
+  .lobby-btn.ready { background: var(--accent); }
+  .lobby-btn.cancel { background: var(--panel); color: var(--warn); }
+  .lobby-count { color: var(--text); font-size: 16px; margin-top: 20px; }
+  .lobby .server { margin-top: 8px; }
+  .lobby .notice { margin-top: 12px; }
+  .connect-label { color: var(--muted); font-size: 14px; margin-top: 28px; }
+  .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
+  @media (hover: hover) {
+    .key:hover, .icon-btn:hover, .mark:hover, .start:not(:disabled):hover { filter: brightness(0.95); }
+  }
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    .app { width: 100vw; height: 100dvh; padding: 12px; }
+  }
+  @media (min-width: 900px) {
+    .app.playing { width: 880px; }
+    .app.playing #note-view, .app.playing #keypad-view { display: flex !important; }
+    .app.playing #keypad-view { justify-content: center; }
+    .app.playing .switch-view, .app.playing #keypad-view .header,
+    .app.playing #keypad-view .boxes { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div id="connect-view" class="view lobby">
+    <div class="title">1A2B</div>
+    <div class="connect-label">連線目標</div>
+    <input class="target-input" id="target" autocomplete="off" spellcheck="false">
+    <button class="start" data-connect>連線</button>
+    <div class="notice" data-label="notice"></div>
+  </div>
+
+  <div id="lobby-view" class="view lobby hidden">
+    <div class="title">1A2B</div>
+    <div class="server" data-label="server"></div>
+    <div class="lobby-count" data-label="lobby"></div>
+    <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
+      <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text">進入遊戲</span>
+    </button>
+    <div class="notice" data-label="notice"></div>
+  </div>
+
+  <div id="note-view" class="view hidden">
+    <div class="header">
+      <div class="title-row">
+        <div class="player" data-label="number"></div>
+        <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
+      </div>
+      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+    </div>
+    <div class="boxes"></div>
+    <div class="marks" id="marks"></div>
+    <div class="marks-hint">__MARKS_HINT__</div>
+    <div class="history">
+      <table>
+        <thead><tr><th>guess</th><th>1a2b</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+    <div class="bar switch-view">
+      <button class="icon-btn" data-view="keypad" title="鍵盤 (Tab)">__ICON_keyboard__</button>
+    </div>
+  </div>
+
+  <div id="keypad-view" class="view hidden">
+    <div class="header">
+      <div class="title-row">
+        <div class="player" data-label="number"></div>
+        <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
+      </div>
+      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+    </div>
+    <div class="boxes"></div>
+    <div class="notice" data-label="notice"></div>
+    <div class="keys">
+      <button class="key" data-digit="1">1</button><button class="key" data-digit="2">2</button><button class="key" data-digit="3">3</button>
+      <button class="key" data-digit="4">4</button><button class="key" data-digit="5">5</button><button class="key" data-digit="6">6</button>
+      <button class="key" data-digit="7">7</button><button class="key" data-digit="8">8</button><button class="key" data-digit="9">9</button>
+      <button class="key" data-digit="0">0</button>
+      <button class="key send" data-submit title="送出">__ICON_send__</button>
+    </div>
+    <div class="bar switch-view">
+      <button class="icon-btn" data-view="note" title="紀錄 (Tab)">__ICON_notebook-text__</button>
+    </div>
+  </div>
+</div>
+<script>
+  const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
+  let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
+  let typed = "";
+  let view = "note";
+  let marks = newMarks(4);
+
+  function newMarks(length) {
+    return Array.from({ length }, () => Array(10).fill(MARK_NONE));
+  }
+
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+
+  function connect() {
+    post("/connect", { target: document.getElementById("target").value.trim() });
+  }
+
+  function send(text) {
+    if (state.online) post("/send", { text });
+  }
+
+  function duplicatePositions(digits) {
+    return new Set([...digits].flatMap((digit, index) => (digits.split(digit).length > 2 ? [index] : [])));
+  }
+
+  function isFull() {
+    return typed.length >= state.length;
+  }
+
+  function type(digit) {
+    if (!state.playing) return;
+    if (isFull()) typed = "";
+    typed += digit;
+    render();
+  }
+
+  function backspace() {
+    typed = typed.slice(0, -1);
+    render();
+  }
+
+  function submit() {
+    if (!state.playing || !isFull()) return;
+    if (!duplicatePositions(typed).size) send(typed);
+    typed = "";
+    render();
+  }
+
+  const DOUBLE_TAP_MS = __DOUBLE_TAP_MS__;
+  let lastTap = { cell: "", time: 0, mark: MARK_NONE };
+
+  function tapMark(position, digit) {
+    const cell = position + ":" + digit;
+    const now = performance.now();
+    const quick = cell === lastTap.cell && now - lastTap.time < DOUBLE_TAP_MS;
+    if (quick && lastTap.mark === MARK_MAYBE) {
+      marks[position][digit] = MARK_NOT;
+    } else if (quick) {
+      return;
+    } else {
+      marks[position][digit] = marks[position][digit] ? MARK_NONE : MARK_MAYBE;
+    }
+    lastTap = { cell, time: now, mark: marks[position][digit] };
+    render();
+  }
+
+  function switchView(next) {
+    view = next;
+    render();
+  }
+
+  function syncChildren(container, count, make) {
+    while (container.children.length > count) container.lastElementChild.remove();
+    while (container.children.length < count) container.appendChild(make(container.children.length));
+    return [...container.children];
+  }
+
+  function element(tag, className) {
+    const node = document.createElement(tag);
+    node.className = className;
+    return node;
+  }
+
+  function renderBoxes(container) {
+    const duplicates = duplicatePositions(typed);
+    syncChildren(container, state.length, () => element("div", "box")).forEach((box, i) => {
+      box.className = duplicates.has(i) ? "box duplicate" : "box";
+      box.textContent = typed[i] || "";
+    });
+  }
+
+  function makeMarkRow(position) {
+    const row = element("div", "mark-row");
+    const label = element("div", "label");
+    label.textContent = "第" + (position + 1) + "位";
+    row.appendChild(label);
+    for (let digit = 0; digit < 10; digit++) {
+      const cell = element("button", "mark");
+      cell.textContent = digit;
+      cell.dataset.mark = position + ":" + digit;
+      row.appendChild(cell);
+    }
+    return row;
+  }
+
+  function renderMarks() {
+    const rows = syncChildren(document.getElementById("marks"), marks.length, makeMarkRow);
+    marks.forEach((row, position) => {
+      row.forEach((mark, digit) => {
+        rows[position].children[digit + 1].className = "mark" + (mark === MARK_MAYBE ? " maybe" : mark === MARK_NOT ? " not" : "");
+      });
+    });
+  }
+
+  function renderHistory() {
+    const winResult = state.length + "A0B";
+    const rows = syncChildren(document.getElementById("history"), state.history.length, () => {
+      const row = element("tr", "");
+      row.append(element("td", ""), element("td", ""));
+      return row;
+    });
+    state.history.forEach((item, index) => {
+      [item.guess, item.result].forEach((value, column) => {
+        const cell = rows[index].children[column];
+        cell.textContent = value;
+        cell.className = item.result === winResult ? "win" : "";
+      });
+    });
+  }
+
+  const LOBBY_GUARD_MS = __LOBBY_GUARD_MS__;
+  let lastLobbyTap = -Infinity;
+
+  function lobbyTap(cmd) {
+    const now = performance.now();
+    if (now - lastLobbyTap < LOBBY_GUARD_MS) return;
+    lastLobbyTap = now;
+    send(cmd);
+  }
+
+  function renderStartButton() {
+    const button = document.getElementById("lobby-btn");
+    button.disabled = state.on;
+    button.dataset.cmd = state.entered ? "s" : "j";
+    button.classList.toggle("ready", state.entered && !state.ready);
+    button.classList.toggle("cancel", state.ready);
+    document.getElementById("lobby-text").textContent =
+      state.on ? "遊戲進行中" : state.ready ? "取消準備" : state.entered ? "開始遊戲" : "進入遊戲";
+  }
+
+  function render() {
+    document.querySelectorAll("[data-label]").forEach((el) => (el.textContent = state.labels[el.dataset.label] || ""));
+    document.querySelectorAll(".boxes").forEach(renderBoxes);
+    renderMarks();
+    renderHistory();
+    renderStartButton();
+    const current = !state.online ? "connect" : state.playing ? view : "lobby";
+    document.getElementById("app").classList.toggle("playing", state.playing);
+    for (const name of ["connect", "lobby", "note", "keypad"]) {
+      document.getElementById(name + "-view").classList.toggle("hidden", current !== name);
+    }
+  }
+
+  const SWIPE_PX = 50;
+  const TAP_SLOP_PX = 10;
+  const TAPPABLE = "button, .boxes";
+  let press = null;
+
+  function startPress(x, y, element) {
+    press = { x, y, target: element.closest(TAPPABLE) };
+  }
+
+  function endPress(x, y) {
+    if (!press) return false;
+    const { target } = press;
+    const dx = x - press.x;
+    const dy = y - press.y;
+    press = null;
+    if (state.playing && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      switchView(view === "note" ? "keypad" : "note");
+      return true;
+    }
+    if (!target || Math.abs(dx) >= TAP_SLOP_PX || Math.abs(dy) >= TAP_SLOP_PX) return false;
+    activate(target);
+    return true;
+  }
+
+  document.addEventListener("touchstart", (event) => {
+    const touch = event.changedTouches[0];
+    startPress(touch.clientX, touch.clientY, event.target);
+  }, { passive: true });
+
+  document.addEventListener("touchend", (event) => {
+    const touch = event.changedTouches[0];
+    if (endPress(touch.clientX, touch.clientY) && event.cancelable) event.preventDefault();
+  });
+
+  document.addEventListener("touchcancel", () => (press = null));
+
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button === 0) startPress(event.clientX, event.clientY, event.target);
+  });
+
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse") endPress(event.clientX, event.clientY);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
+    const target = event.target.closest(TAPPABLE);
+    if (target) activate(target);
+  });
+
+  function stillThere(target) {
+    if (target.isConnected) return target.offsetParent !== null;
+    return Boolean(target.dataset.mark);
+  }
+
+  function activate(target) {
+    if (target.disabled || !stillThere(target)) return;
+    if (target.classList.contains("boxes")) return backspace();
+    if (target.dataset.mark) return tapMark(...target.dataset.mark.split(":").map(Number));
+    if (target.dataset.digit) return type(target.dataset.digit);
+    if (target.dataset.view) return switchView(target.dataset.view);
+    if (target.id === "lobby-btn") return lobbyTap(target.dataset.cmd);
+    if (target.dataset.cmd) return send(target.dataset.cmd);
+    if ("connect" in target.dataset) return connect();
+    if ("submit" in target.dataset) return submit();
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.target.id === "target") {
+      if (event.key === "Enter") connect();
+      return;
+    }
+    if (!state.playing) return;
+    if (event.key === "Tab") {
+      event.preventDefault();
+      return switchView(view === "note" ? "keypad" : "note");
+    }
+    if (event.key === "Backspace") return backspace();
+    if (event.key === "Enter") return submit();
+    if (/^[0-9]$/.test(event.key)) return type(event.key);
+    if (isFull() && event.key.length === 1) {
+      typed = "";
+      render();
+    }
+  });
+
+  function applyState(data) {
+    if (data.state.round !== state.round || data.state.length !== marks.length) {
+      typed = "";
+      marks = newMarks(data.state.length);
+    }
+    const targetInput = document.getElementById("target");
+    if (!targetInput.value) targetInput.value = data.default_target;
+    state = { ...data.state, labels: data.labels };
+  }
+
+  let version = -1;
+  async function poll() {
+    try {
+      const data = await (await fetch("/state")).json();
+      if (data.version !== version) {
+        version = data.version;
+        applyState(data);
+        render();
+      }
+    } finally {
+      setTimeout(poll, 300);
+    }
+  }
+  window.addEventListener("pagehide", () => navigator.sendBeacon("/leave"));
+  render();
+  poll();
+</script>
+</body>
+</html>

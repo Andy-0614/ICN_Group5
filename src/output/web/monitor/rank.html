@@ -1,0 +1,34 @@
+<style>
+  .rank table { width: 100%; border-collapse: collapse; text-align: center; font-size: 16px; }
+  .rank th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .rank td { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .rank tr.won td { color: var(--accent); }
+  .rank tr.left td { color: var(--muted); }
+  .rank .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+</style>
+<section class="rank">
+  <table>
+    <thead><tr><th>答對順序</th><th>玩家編號</th><th>猜了幾次</th><th>狀態</th></tr></thead>
+    <tbody id="rank-rows"></tbody>
+  </table>
+  <div class="empty" id="rank-empty">還沒有開始過遊戲</div>
+</section>
+<script>
+  const STATUS = __STATUS_ZH__;
+
+  function rankRow(player) {
+    const row = document.createElement("tr");
+    if (player.order) row.className = "won";
+    else if (player.status === "left") row.className = "left";
+    for (const value of [player.order || "—", player.number + " 號", player.guesses, STATUS[player.status]]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+    return row;
+  }
+  renderers.push((data) => {
+    document.getElementById("rank-rows").replaceChildren(...data.rank.map(rankRow));
+    document.getElementById("rank-empty").style.display = data.rank.length ? "none" : "block";
+  });
+</script>

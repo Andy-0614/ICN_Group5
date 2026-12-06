@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1A2B Monitor</title>
+<style>
+  @font-face { font-family: "Noto Sans TC"; src: local("Noto Sans TC"), url("/assets/fonts/NotoSansTC-VF.ttf"); font-weight: 100 900; }
+  :root {
+    --bg: __BG__; --box: __BOX__; --box-text: __BOX_TEXT__; --text: __TEXT__; --muted: __MUTED__;
+    --accent: __ACCENT__; --error: __ERROR__; --panel: __PANEL__; --line: __LINE__; --player: __PLAYER__; --warn: __WARN__;
+    --font: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: __OUTER__; color: var(--text); font-family: var(--font); }
+  .monitor { width: min(100vw, 1000px); min-height: 600px; background: var(--bg); padding: 28px; display: grid; grid-template-columns: 1fr 380px; gap: 32px; }
+  h1 { margin: 0 0 18px; font-size: 28px; }
+  @media (max-width: 900px) {
+    body { place-items: start center; }
+    .monitor { grid-template-columns: 1fr; padding: 16px; gap: 24px; min-height: 100dvh; }
+    .monitor > aside { order: -1; }
+  }
+</style>
+<script>
+  const renderers = [];
+  function api(path, query = "") {
+    return "/monitor/" + path + (query ? "?" + query : "");
+  }
+</script>
+</head>
+<body>
+<div class="monitor">
+  <main>
+    <h1>1A2B Monitor</h1>
+__SECTION_stats__
+__SECTION_rank__
+  </main>
+__SECTION_qr_panel__
+</div>
+<script>
+  let latest = null;
+
+  function renderAll() {
+    if (latest) renderers.forEach((render) => render(latest));
+  }
+
+  async function poll() {
+    const response = await fetch(api("state"));
+    if (response.status === 403) return location.reload();
+    latest = await response.json();
+    renderAll();
+  }
+  poll();
+  setInterval(poll, 1000);
+</script>
+</body>
+</html>

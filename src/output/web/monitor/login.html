@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1A2B Monitor 登入</title>
+<style>
+  @font-face { font-family: "Noto Sans TC"; src: local("Noto Sans TC"), url("/assets/fonts/NotoSansTC-VF.ttf"); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: __BG__; color: __TEXT__; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  form { width: min(92vw, 380px); background: __PANEL__; border-radius: 16px; padding: 28px; display: grid; gap: 14px; }
+  h1 { margin: 0; font-size: 24px; }
+  p { margin: 0; color: __MUTED__; font-size: 14px; line-height: 1.6; }
+  .error { color: __ERROR__; }
+  input { height: 44px; border: 1px solid __LINE__; border-radius: 10px; background: __BG__; color: __TEXT__; padding: 0 12px; font-size: 15px; font-family: inherit; }
+  button { height: 48px; border: none; border-radius: 10px; background: __BOX__; color: __BOX_TEXT__; font-size: 17px; font-weight: 700; font-family: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<form method="post" action="/monitor/login">
+  <h1>1A2B Monitor</h1>
+  <p>輸入 .env 裡的 server_token</p>
+  <p class="error">__MESSAGE__</p>
+  <input type="password" name="token" autocomplete="current-password" autofocus required>
+  <button type="submit">登入</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,37 @@
+from dataclasses import dataclass
+
+
+@dataclass
+class PlayerRecord:
+    number: int
+    guesses: int = 0
+    order: int = 0
+    left: bool = False
+
+    @property
+    def status(self) -> str:
+        if self.order:
+            return "won"
+        return "left" if self.left else "playing"
+
+
+class Rank:
+    def __init__(self) -> None:
+        self.records: dict[str, PlayerRecord] = {}
+
+    def reset(self, user: dict[str, int]) -> None:
+        self.records = {digest: PlayerRecord(number=number) for digest, number in user.items()}
+
+    def add_guess(self, digest: str) -> None:
+        self.records[digest].guesses += 1
+
+    def mark_won(self, digest: str, order: int) -> None:
+        self.records[digest].order = order
+
+    def mark_left(self, digest: str) -> None:
+        if digest in self.records:
+            self.records[digest].left = True
+
+    def rows(self) -> list[dict]:
+        records = sorted(self.records.values(), key=lambda r: (r.order == 0, r.order, r.number))
+        return [{"number": r.number, "guesses": r.guesses, "order": r.order, "status": r.status} for r in records]

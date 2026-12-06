@@ -1,0 +1,38 @@
+<style>
+  .qr-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .qr-panel .qr { width: min(360px, 88vw); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #ffffff; }
+  .qr-panel .qr img { width: 100%; height: 100%; display: block; }
+  .qr-panel form { max-width: 320px; }
+  .qr-panel .target { font-size: 18px; font-weight: 700; word-break: break-all; text-align: center; }
+  .qr-panel .hint { color: var(--muted); font-size: 12px; text-align: center; }
+  .qr-panel form { display: flex; gap: 8px; width: 100%; }
+  .qr-panel input { flex: 1; min-width: 0; font: 15px var(--font); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .qr-panel button { font: 700 15px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--box); color: var(--box-text); cursor: pointer; }
+</style>
+<aside class="qr-panel">
+  <div class="qr"><img id="qr-image" alt="QR code"></div>
+  <div class="target" id="qr-target"></div>
+  <div class="hint">掃描 QR code 開啟網頁就能玩</div>
+  <form id="qr-form">
+    <input id="qr-input" placeholder="例如 https://xxx.trycloudflare.com" autocomplete="off">
+    <button type="submit">更新</button>
+  </form>
+</aside>
+<script>
+  let qrTarget = "";
+  document.getElementById("qr-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = document.getElementById("qr-input");
+    const target = input.value.trim();
+    if (!target) return;
+    await fetch(api("target"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
+    input.value = "";
+    poll();
+  });
+  renderers.push((data) => {
+    document.getElementById("qr-target").textContent = data.target;
+    if (data.target === qrTarget) return;
+    qrTarget = data.target;
+    document.getElementById("qr-image").src = api("qr.svg", "t=" + encodeURIComponent(data.target));
+  });
+</script>

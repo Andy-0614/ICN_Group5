@@ -1,0 +1,19 @@
+from collections.abc import Callable
+
+
+def ask_target(default: str) -> str | None:
+    try:
+        text = input(f"target [{default}]: ").strip()
+    except (KeyboardInterrupt, EOFError):
+        return None
+    return text or default
+
+
+def read_lines(on_line: Callable[[str], bool]) -> None:
+    try:
+        while True:
+            text = input().strip()
+            if text and not on_line(text):
+                return
+    except (KeyboardInterrupt, EOFError):
+        return

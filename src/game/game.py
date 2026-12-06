@@ -1,0 +1,129 @@
+import math
+import time
+from collections.abc import Callable
+
+from game.rank import Rank
+from game.rules import check, gen_ans, is_result
+from interface.types import ALL, Event
+
+
+class Game:
+    def __init__(self, length: int, make_ans: Callable[[int], str] = gen_ans, guess_delay: float = 0,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        if not 1 <= length <= 10:
+            raise ValueError(f"len must be 1 ~ 10, got {length}")
+        self.length = length
+        self.guess_delay = guess_delay
+        self.clock = clock
+        self.last_guess: dict[str, float] = {}
+        self.make_ans = make_ans
+        self.user: dict[str, int] = {}
+        self.entered: set[str] = set()
+        self.ready: set[str] = set()
+        self.playing: set[str] = set()
+        self.on = False
+        self.ans = ""
+        self.winners = 0
+        self.first = 0
+        self.total = 0
+        self.rank = Rank()
+
+    # 新增使用者
+    def join(self, digest: str) -> list[Event] | None:
+        if digest in self.user:
+            return None
+        self.user[digest] = 0
+        return [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby()]
+
+    # 使用者離開
+    def leave(self, digest: str) -> list[Event]:
+        self.user.pop(digest, None)
+        self.entered.discard(digest)
+        self.ready.discard(digest)
+        self.playing.discard(digest)
+        self.rank.mark_left(digest)
+        return [self._lobby()] + self._check_round_end() + self._start_if_all_ready()
+
+    def forfeit(self, digest: str) -> list[Event]:
+        if digest not in self.playing:
+            return [Event(digest, "not_playing")]
+        self.playing.discard(digest)
+        self.user[digest] = 0
+        self.rank.mark_left(digest)
+        return [Event(digest, "forfeit")] + self._check_round_end()
+
+    def enter(self, digest: str) -> list[Event]:
+        if self.on:
+            return [Event(digest, "busy")]
+        self.entered.add(digest)
+        return [Event(digest, "entered"), self._lobby()]
+
+    def start(self, digest: str) -> list[Event]:
+        if self.on:
+            return [Event(digest, "busy")]
+        if digest not in self.entered:
+            return [Event(digest, "not_entered")]
+        if digest in self.ready:
+            self.ready.discard(digest)
+            return [Event(digest, "unready"), self._lobby()]
+        self.ready.add(digest)
+        return [Event(digest, "ready"), self._lobby()] + self._start_if_all_ready()
+
+    def _start_if_all_ready(self) -> list[Event]:
+        if self.on or not self.user or self.ready != set(self.user):
+            return []
+        for number, d in enumerate(self.user, start=1):
+            self.user[d] = number
+        self.entered.clear()
+        self.ready.clear()
+        self.last_guess.clear()
+        self.playing = set(self.user)
+        self.on = True
+        self.ans = self.make_ans(self.length)
+        self.winners = 0
+        self.first = 0
+        self.total = len(self.user)
+        self.rank.reset(self.user)
+        return [Event(d, "start", {"number": n, "total": self.total, "length": self.length})
+                for d, n in self.user.items()]
+
+    def guess(self, digest: str, val: str) -> list[Event]:
+        if not self.on:
+            return [Event(digest, "not_started")]
+        if self.user.get(digest, 0) == 0:
+            return [Event(digest, "not_joined")]
+        if digest not in self.playing:
+            return [Event(digest, "already_won")]
+
+        result = check(val, self.ans, self.length)
+        if is_result(result):
+            wait = self._cooldown_left(digest)
+            if wait > 0:
+                return [Event(digest, "too_fast", {"wait": math.ceil(wait)})]
+            self.last_guess[digest] = self.clock()
+        events = [Event(digest, "result", {"guess": val, "result": result})]
+        if is_result(result):
+            self.rank.add_guess(digest)
+        if result == f"{self.length}A0B":
+            self.playing.discard(digest)
+            self.winners += 1
+            self.rank.mark_won(digest, self.winners)
+            self.first = self.first or self.user[digest]
+            events.append(Event(digest, "win"))
+            events.append(Event(ALL, "someone_won", {"number": self.user[digest], "winners": self.winners,
+                                                     "first": self.first, "total": self.total}))
+            events += self._check_round_end()
+        return events
+
+    def _cooldown_left(self, digest: str) -> float:
+        last = self.last_guess.get(digest)
+        return 0 if last is None else self.guess_delay - (self.clock() - last)
+
+    def _lobby(self) -> Event:
+        return Event(ALL, "lobby", {"entered": len(self.entered), "ready": len(self.ready), "connected": len(self.user)})
+
+    def _check_round_end(self) -> list[Event]:
+        if self.on and not self.playing:
+            self.on = False
+            return [Event(ALL, "round_end", {"winners": self.winners, "ans": self.ans, "total": self.total})]
+        return []
