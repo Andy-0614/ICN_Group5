@@ -4,6 +4,7 @@ from pathlib import Path
 
 from interface import theme
 from interface.i18n_zh import STATUS
+from output.app_icon import favicon_data_uri
 
 FOLDER = Path(__file__).parent
 SECTIONS = ("stats", "rank", "qr_panel")
@@ -32,4 +33,4 @@ def build_auto_login(action: str, token: str) -> str:
 def fill_colors(page: str) -> str:
     for name, color in COLORS.items():
         page = page.replace(f"__{name}__", color)
-    return page
+    return page.replace("__FAVICON__", favicon_data_uri())

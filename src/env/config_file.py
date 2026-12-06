@@ -1,4 +1,6 @@
 import json
+import os
+import time
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parent.parent.parent / "config.json"
@@ -10,9 +12,12 @@ DEFAULTS = {
     "server_web_port": 80,
     "last_target": "127.0.0.1:2026",
 }
+REPLACE_RETRIES, REPLACE_WAIT_SECONDS = 20, 0.05
 
 
 def read_file(file: Path) -> dict:
+    if not file.exists():
+        return {}
     with open(file, "r", encoding="utf-8") as jsonfile:
         return json.load(jsonfile)
 
@@ -22,8 +27,16 @@ def load_json(file: Path = CONFIG) -> dict:
 
 
 def save_json(data: dict, file: Path = CONFIG) -> None:
-    with open(file, "w", encoding="utf-8") as jsonfile:
+    temp = file.with_name(f"{file.name}.{os.getpid()}.tmp")
+    with open(temp, "w", encoding="utf-8") as jsonfile:
         json.dump(data, jsonfile, ensure_ascii=False, indent=4)
+    for _ in range(REPLACE_RETRIES):
+        try:
+            os.replace(temp, file)
+            return
+        except PermissionError:
+            time.sleep(REPLACE_WAIT_SECONDS)
+    os.replace(temp, file)
 
 
 def update_json(changes: dict, file: Path = CONFIG) -> None:

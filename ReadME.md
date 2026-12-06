@@ -1,5 +1,19 @@
 # ReadME
 
+[![release](https://img.shields.io/badge/release-v0.1.0-d9915c)](https://github.com/Andy-0614/ICN_Group5/releases/tag/v0.1.0) [![license](https://img.shields.io/badge/license-MIT-e8c7a2)](LICENSE) ![python](https://img.shields.io/badge/python-3.14-4a3a2e)
+
+## 示範
+
+![demo](docs/demo/demo.gif)
+
+<details><summary>展開查看示例圖</summary>
+
+| 大廳 | 鍵盤 | 筆記 |
+| --- | --- | --- |
+| ![lobby](docs/demo/lobby.png) | ![keypad](docs/demo/keypad.png) | ![note](docs/demo/note.png) |
+
+</details>
+
 ## Format
 
 禁止魔法數字
@@ -38,6 +52,7 @@ use uv add
 
 uv run src/server.py == uv run src/server.py cli
 uv run src/server.py app
+
 uv run src/server.py web == uv run src/server.py web local
 uv run src/server.py web cloudflare
 uv run src/server.py web ngrok
@@ -47,3 +62,19 @@ uv run src/server.py web ngrok
 uv run src/client.py == uv run src/client.py cli
 uv run src/client.py web
 uv run src/client.py app
+
+## 快速開始
+
+```
+uv sync
+uv run src/server.py [cli|app|web]
+uv run src/client.py [cli|app|web]
+```
+
+## 公開架設
+
+見 [docs/deploy.md](docs/deploy.md)
+
+## 更新內容
+
+每一版的更新內容見 [Releases](https://github.com/Andy-0614/ICN_Group5/releases)

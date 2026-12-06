@@ -9,6 +9,7 @@ from PIL import Image, ImageTk
 from interface import theme
 from output.app.raster import rounded_rect, text_image
 from output.app.svg_icons import render as render_icon
+from output.app_icon import APP_SIZES, app_icon
 
 
 CLICK_SLOP, SWIPE_PX = 10, 60
@@ -21,6 +22,11 @@ def prepare_windows() -> None:
         return
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
     ctypes.windll.gdi32.AddFontResourceExW(str(theme.FONT_FILE), 0x10, 0)
+
+
+def set_window_icon(root: tk.Tk) -> None:
+    root.icon_photos = [ImageTk.PhotoImage(app_icon(size), master=root) for size in APP_SIZES]
+    root.iconphoto(True, *reversed(root.icon_photos))
 
 
 class Painter:

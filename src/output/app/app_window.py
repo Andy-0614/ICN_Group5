@@ -6,7 +6,7 @@ from game.rules import duplicate_positions
 from interface import theme
 from game.note_marks import MARKS_HINT
 from output.app.marks_grid import draw_marks
-from output.app.painter import Painter, prepare_windows
+from output.app.painter import Painter, prepare_windows, set_window_icon
 from output.icon_metrics import icon_size_for_text
 from output.app.svg_icons import render as render_icon
 from output.labels import header_labels
@@ -30,6 +30,7 @@ class AppWindow:
 
         self.root = tk.Tk()
         self.root.title("1A2B")
+        set_window_icon(self.root)
         self.root.configure(bg=theme.BG)
         self.root.resizable(False, False)
         self.canvas = tk.Canvas(self.root, width=WIDTH, height=HEIGHT, bg=theme.BG, highlightthickness=0)
