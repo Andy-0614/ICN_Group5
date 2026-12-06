@@ -1,9 +1,9 @@
-import hashlib
 import random
 import re
-from datetime import datetime
+import uuid
 
 RESULT_PATTERN = re.compile(r"^\d+A\d+B$")
+DIGITS = "0123456789"
 
 
 # 1A2B 遊戲判斷
@@ -26,14 +26,12 @@ def check(val: str, ans: str, target_len: int) -> str:
 
 # 生成題目
 def gen_ans(target_len: int) -> str:
-    return "".join(random.sample("0123456789", target_len))
+    return "".join(random.sample(DIGITS, target_len))
 
 
 # 伺服器偵測連線的使用者
-def gen_hash(ip: str) -> str:
-    now_str = datetime.now().strftime("%Y%m%d%H%M%S")
-    text = f"{ip}{now_str}"
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def gen_id() -> str:
+    return uuid.uuid4().hex
 
 
 def duplicate_positions(digits: str) -> set[int]:

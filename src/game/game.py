@@ -3,15 +3,17 @@ import time
 from collections.abc import Callable
 
 from game.rank import Rank
-from game.rules import check, gen_ans, is_result
+from game.rules import DIGITS, check, gen_ans, is_result
 from interface.types import ALL, Event
+
+MIN_LENGTH, MAX_LENGTH = 1, len(DIGITS)
 
 
 class Game:
     def __init__(self, length: int, make_ans: Callable[[int], str] = gen_ans, guess_delay: float = 0,
                  clock: Callable[[], float] = time.monotonic) -> None:
-        if not 1 <= length <= 10:
-            raise ValueError(f"len must be 1 ~ 10, got {length}")
+        if not MIN_LENGTH <= length <= MAX_LENGTH:
+            raise ValueError(f"len must be {MIN_LENGTH} ~ {MAX_LENGTH}, got {length}")
         self.length = length
         self.guess_delay = guess_delay
         self.clock = clock

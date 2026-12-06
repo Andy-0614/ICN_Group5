@@ -19,5 +19,5 @@ def recv_loop(conn: MySocket, on_message: Callable[[str], bool | None]) -> None:
         while True:
             if on_message(conn.recv_message()) is False:
                 return
-    except (ConnectionError, OSError):
+    except (ConnectionError, OSError, ValueError):
         return

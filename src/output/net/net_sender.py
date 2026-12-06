@@ -1,26 +1,56 @@
+import queue
+import threading
+
 from interface.messages import render_kind
 from interface.protocol import encode
 from interface.types import Addr, Channel
 from output import terminal_log
 
+STOP = None
+FLUSH_TIMEOUT_SECONDS = 2
+
+
+class Outbox:
+    def __init__(self, server: Addr, conn: Channel, addr: Addr) -> None:
+        self.server = server
+        self.conn = conn
+        self.addr = addr
+        self.items: queue.Queue[tuple[str, dict] | None] = queue.Queue()
+        self.thread = threading.Thread(target=self._drain, daemon=True)
+        self.thread.start()
+
+    def put(self, kind: str, info: dict) -> None:
+        self.items.put((kind, info))
+
+    def close(self) -> None:
+        self.items.put(STOP)
+
+    def flush(self) -> None:
+        self.thread.join(FLUSH_TIMEOUT_SECONDS)
+
+    def _drain(self) -> None:
+        while (item := self.items.get()) is not STOP:
+            send_event(self.conn, self.server, self.addr, *item)
+
 
 class NetSender:
     def __init__(self, server: Addr) -> None:
         self.server = server
-        self.conns: dict[str, tuple[Channel, Addr]] = {}
+        self.conns: dict[str, Outbox] = {}
 
     def add(self, digest: str, conn: Channel, addr: Addr) -> None:
-        self.conns[digest] = (conn, addr)
+        self.conns[digest] = Outbox(self.server, conn, addr)
 
-    def remove(self, digest: str) -> None:
-        self.conns.pop(digest, None)
+    def remove(self, digest: str) -> Outbox | None:
+        outbox = self.conns.pop(digest, None)
+        if outbox is not None:
+            outbox.close()
+        return outbox
 
     # 傳送給指定的使用者
     def send(self, digest: str, kind: str, info: dict | None = None) -> None:
-        if digest not in self.conns:
-            return
-        conn, addr = self.conns[digest]
-        send_event(conn, self.server, addr, kind, info or {})
+        if digest in self.conns:
+            self.conns[digest].put(kind, info or {})
 
     # 送給所有連線中的使用者
     def broadcast(self, kind: str, info: dict | None = None) -> None:

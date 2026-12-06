@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from env.config_file import load_json, update_json
 from game.game import Game
-from game.rules import gen_hash
+from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
 from interface.types import ALL, Addr, Channel, Event
 from mysocket import MySocket, winsock
@@ -76,7 +76,7 @@ class GameServer:
 
     def attach(self, channel: Channel, addr: Addr) -> str | None:
         terminal_log.info("server", f"{addr[0]}:{addr[1]} > {self.addr[0]}:{self.addr[1]} connected")
-        digest = gen_hash(addr[0])
+        digest = gen_id()
         with self.lock:
             events = self.game.join(digest)
             if events is None:
@@ -89,7 +89,9 @@ class GameServer:
 
     def detach(self, digest: str, addr: Addr) -> None:
         with self.lock:
-            self.out.remove(digest)
+            outbox = self.out.remove(digest)
+        if outbox is not None:
+            outbox.flush()
         self.run(self.game.leave, digest)
         terminal_log.info("server", f"{addr[0]}:{addr[1]} disconnected")
 
