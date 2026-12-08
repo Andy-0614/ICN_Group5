@@ -1,3 +1,4 @@
+import time
 from dataclasses import asdict, dataclass, field
 
 from game.rules import is_result
@@ -27,6 +28,8 @@ class ClientState:
     ready_count: int = 0
     connected_count: int = 0
     closed: bool = False
+    # 本局結束的時間 用本機的 monotonic 時鐘 0 代表不限時
+    ends_at: float = 0.0
 
     def apply(self, kind: str, info: dict) -> None:
         if kind == "lobby":
@@ -65,6 +68,7 @@ class ClientState:
             self.round += 1
             self.winners, self.first, self.first_name = 0, 0, ""
             self.history = []
+            self.set_remaining(info)
         elif kind == "joined":
             self.number = int(info["number"])
             self.total = int(info["total"])
@@ -73,6 +77,7 @@ class ClientState:
             self.first = int(info["first"])
             self.first_name = str(info.get("first_name", ""))
             self.on, self.won, self.entered, self.ready = True, False, False, False
+            self.set_remaining(info)
             if not info.get("rejoin"):
                 self.round += 1
                 self.history = []
@@ -86,8 +91,9 @@ class ClientState:
             self.first = int(info["first"])
             self.first_name = str(info.get("first_name", ""))
             self.total = int(info["total"])
-        elif kind in ("round_end", "round_stopped"):
+        elif kind in ("round_end", "round_stopped", "round_timeout"):
             self.on, self.entered, self.ready, self.number = False, False, False, 0
+            self.ends_at = 0.0
             self.entered_count = self.ready_count = 0
             self.winners = int(info["winners"])
 
@@ -100,8 +106,20 @@ class ClientState:
         self.length, self.total = int(info["length"]), int(info["total"])
         self.winners, self.first, self.first_name = int(info["winners"]), int(info["first"]), str(info["first_name"])
         self.connected, self.closed = True, False
+        self.set_remaining(info)
         if not self.number:
             self.history = []
+
+    def set_remaining(self, info: dict) -> None:
+        seconds = float(info.get("remaining", 0))
+        self.ends_at = time.monotonic() + seconds if seconds else 0.0
+
+    # 本局還剩幾秒 不限時回傳 0
+    @property
+    def remaining(self) -> float:
+        if not self.on or not self.ends_at:
+            return 0.0
+        return max(0.0, self.ends_at - time.monotonic())
 
     @property
     def playing(self) -> bool:
@@ -117,4 +135,4 @@ class ClientState:
         self.notice_id = notice_id
 
     def to_dict(self) -> dict:
-        return asdict(self) | {"playing": self.playing, "online": self.online}
+        return asdict(self) | {"playing": self.playing, "online": self.online, "remaining": self.remaining}

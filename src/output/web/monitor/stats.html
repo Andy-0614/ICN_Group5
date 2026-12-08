@@ -5,7 +5,10 @@
   .stat .label { color: var(--muted); font-size: 12px; }
   .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
   .stat.answer { cursor: pointer; }
-  .actions { display: flex; justify-content: flex-end; margin: -10px 0 18px; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: -10px 0 18px; }
+  .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
+  .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
   .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
   .danger.armed { background: var(--error); color: #ffffff; }
   .danger:disabled { opacity: 0.45; cursor: default; }
@@ -16,9 +19,26 @@
   <div class="stat"><div class="label">猜對人數</div><div class="value" id="stat-winners"></div></div>
   <div class="stat answer" id="stat-answer-box" title="點一下顯示 / 隱藏"><div class="label">答案 點擊顯示</div><div class="value" id="stat-answer"></div></div>
 </section>
-<div class="actions"><button class="danger" id="end-round">強制結束本局</button></div>
+<div class="actions">
+  <label class="limit">下一局時間限制
+    <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> 分鐘（0 = 不限時）
+    <button id="save-limit">儲存</button>
+  </label>
+  <button class="danger" id="end-round">強制結束本局</button>
+</div>
 <script>
   let showAnswer = false;
+  const SECONDS_PER_MINUTE = 60;
+  const limitInput = document.getElementById("time-limit");
+  function clockText(seconds) {
+    return Math.floor(seconds / SECONDS_PER_MINUTE) + ":" + String(seconds % SECONDS_PER_MINUTE).padStart(2, "0");
+  }
+  function saveLimit() {
+    postAction("time_limit", { minutes: limitInput.value });
+    limitInput.blur();
+  }
+  document.getElementById("save-limit").addEventListener("click", saveLimit);
+  limitInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveLimit(); });
   const endButton = document.getElementById("end-round");
   endButton.addEventListener("click", () => confirmTap("end", () => postAction("end")));
   document.getElementById("stat-answer-box").addEventListener("click", () => {
@@ -26,7 +46,9 @@
     renderAll();
   });
   renderers.push((data) => {
-    document.getElementById("stat-status").textContent = data.on ? "遊戲進行中" : "等待開始";
+    document.getElementById("stat-status").textContent =
+      !data.on ? "等待開始" : data.remaining ? "剩 " + clockText(data.remaining) : "遊戲進行中";
+    if (document.activeElement !== limitInput) limitInput.value = Math.round(data.time_limit / SECONDS_PER_MINUTE);
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";

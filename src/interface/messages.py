@@ -35,6 +35,8 @@ TEXT = {
     "someone_won": "{player} got it!\n{winners}/{total} done, the rest can keep guessing",
     "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress j to enter the next round",
     "round_stopped": "the host ended this round, answer {ans}\n{winners}/{total} got it, press j to enter the next round",
+    "round_timeout": "time is up! answer {ans}\n{winners}/{total} got it, press j to enter the next round",
+    "time_warning": "{seconds} seconds left!",
     "kicked":      "you were removed by the host\nyou can connect again",
     "confirm_x":   "type x again within {seconds} s to leave this round",
     "confirm_q":   "type q again within {seconds} s to disconnect",

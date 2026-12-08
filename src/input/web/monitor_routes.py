@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from flask import Flask, Response, abort, jsonify, redirect, request
 
+from game.time_limit import parse_minutes
+
 COOKIE = "monitor_token"
 LOGIN_PATH = "/monitor/login"
 UNAUTHORIZED, FORBIDDEN, SEE_OTHER = 401, 403, 303
@@ -16,6 +18,7 @@ class MonitorActions:
     set_target: Callable[[str], None]
     end_round: Callable[[], bool]
     kick: Callable[[str], bool]
+    set_time_limit: Callable[[int], bool] = lambda _: False
 
 
 def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], token: str,
@@ -63,6 +66,11 @@ def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], to
     @app.post("/monitor/end")
     def monitor_end():
         return jsonify(ok=actions.end_round())
+
+    @app.post("/monitor/time_limit")
+    def monitor_time_limit():
+        minutes = parse_minutes((request.get_json(silent=True) or {}).get("minutes", ""))
+        return jsonify(ok=minutes is not None and actions.set_time_limit(minutes))
 
     @app.post("/monitor/kick")
     def monitor_kick():

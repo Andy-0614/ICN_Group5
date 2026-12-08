@@ -30,6 +30,8 @@
   .title-row { display: flex; justify-content: space-between; align-items: center; margin-right: -6px; }
   .player { color: var(--player); font-size: 18px; font-weight: 700; line-height: 1; position: relative; top: var(--cjk-lift); }
   .row { display: flex; justify-content: space-between; font-size: 15px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .timer.urgent { color: var(--error); }
 
   .boxes { display: flex; justify-content: center; gap: 10px; cursor: pointer; }
   .box { flex: 1 1 0; max-width: 94px; aspect-ratio: 94 / 84; border-radius: 12px; background: var(--box); color: var(--box-text); display: grid; place-items: center; font-size: clamp(28px, 10vw, 44px); font-weight: 700; }
@@ -142,7 +144,7 @@
         <span class="confirm-hint" data-confirm="x">再按一次離開</span>
         <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
       </div>
-      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
     <div class="boxes"></div>
     <div class="marks" id="marks"></div>
@@ -165,7 +167,7 @@
         <span class="confirm-hint" data-confirm="x">再按一次離開</span>
         <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
       </div>
-      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
     <div class="boxes"></div>
     <div class="notice" data-label="notice"></div>
@@ -479,7 +481,25 @@
     if (document.activeElement !== input) input.value = data.state.name || "";
   }
 
+  // 倒數由瀏覽器自己算 server 只在狀態變化時給剩餘秒數
+  const WARNING_SECONDS = __WARNING_SECONDS__, SECONDS_PER_MINUTE = 60, MS_PER_SECOND = 1000, TIMER_MS = 250;
+  let endsAt = 0;
+  function clockText(seconds) {
+    const total = Math.max(0, Math.ceil(seconds));
+    return Math.floor(total / SECONDS_PER_MINUTE) + ":" + String(total % SECONDS_PER_MINUTE).padStart(2, "0");
+  }
+  function renderTimer() {
+    const left = (endsAt - performance.now()) / MS_PER_SECOND;
+    const text = endsAt && state.on ? "剩 " + clockText(left) : "";
+    document.querySelectorAll("[data-timer]").forEach((el) => {
+      el.textContent = text;
+      el.classList.toggle("urgent", Boolean(text) && left <= WARNING_SECONDS);
+    });
+  }
+  setInterval(renderTimer, TIMER_MS);
+
   function applyState(data) {
+    endsAt = data.state.remaining ? performance.now() + data.state.remaining * MS_PER_SECOND : 0;
     if (data.state.round !== state.round || data.state.length !== marks.length) {
       typed = "";
       marks = newMarks(data.state.length);

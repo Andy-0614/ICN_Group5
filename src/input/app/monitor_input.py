@@ -8,11 +8,12 @@ RANK_TAB, PLAYERS_TAB = "rank", "players"
 class MonitorInput:
     def __init__(self, take_target: Callable[[], str], set_target: Callable[[str], None],
                  end_round: Callable[[], bool], kick: Callable[[str], bool],
-                 on_change: Callable[[], None]) -> None:
+                 on_change: Callable[[], None], set_time_limit: Callable[[int], bool] = lambda _: False) -> None:
         self.take_target = take_target
         self.set_target = set_target
         self.end_round = end_round
         self.kick = kick
+        self.set_time_limit = set_time_limit
         self.on_change = on_change
         self.show_answer = False
         self.tab = RANK_TAB
@@ -28,6 +29,8 @@ class MonitorInput:
                 self.set_target(target)
         elif name == "tab":
             self.tab = value
+        elif name == "limit":
+            self.set_time_limit(int(value))
         elif name == "end" and self.confirm.confirm(action):
             self.end_round()
         elif name == "kick" and self.confirm.confirm(action):

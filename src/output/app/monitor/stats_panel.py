@@ -1,13 +1,20 @@
+from game.time_limit import clock_text
 from interface import theme
 from output.app.painter import Painter
 
 LEFT, TOP, CARD_W, CARD_H, GAP = 28, 76, 124, 80, 10
 
 
+def status_text(data: dict) -> str:
+    if not data["on"]:
+        return "等待開始"
+    return f"剩 {clock_text(data['remaining'])}" if data["remaining"] else "遊戲進行中"
+
+
 def draw_stats(paint: Painter, data: dict, show_answer: bool) -> None:
     answer = "—" if not data["ans"] else data["ans"] if show_answer else "••••"
     cards = [
-        ("狀態", "遊戲進行中" if data["on"] else "等待開始", ""),
+        ("狀態", status_text(data), ""),
         ("連線人數", str(data["connected"]), ""),
         ("猜對人數", f"{data['winners']}/{data['total']}", ""),
         ("答案 點擊顯示", answer, "toggle_answer"),

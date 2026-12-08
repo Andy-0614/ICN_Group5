@@ -20,6 +20,7 @@ def run(server: "GameServer") -> None:
             redraw()
 
     window = MonitorWindow(on_action=lambda action: keys.on_action(action))
-    keys = MonitorInput(window.take_target, server.set_target, server.force_end, server.kick, on_change=redraw)
+    keys = MonitorInput(window.take_target, server.set_target, server.force_end, server.kick, on_change=redraw,
+                        set_time_limit=server.set_time_limit)
     window.every(500, refresh_if_changed)
     window.run()

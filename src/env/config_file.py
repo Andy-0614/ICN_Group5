@@ -11,6 +11,7 @@ DEFAULTS = {
     "web_port": 5000,
     "server_web_port": 80,
     "reconnect_grace": 60,
+    "time_limit": 600,
     "last_target": "127.0.0.1:2026",
 }
 REPLACE_RETRIES, REPLACE_WAIT_SECONDS = 20, 0.05

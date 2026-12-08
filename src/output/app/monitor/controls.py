@@ -1,3 +1,4 @@
+from game.time_limit import MAX_MINUTES, SECONDS_PER_MINUTE
 from interface import theme
 from output.app.painter import Painter
 
@@ -5,6 +6,8 @@ PANEL_RIGHT = 554
 END_W, END_H, END_TOP = 168, 36, 22
 TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 100
 ARMED_TEXT = "#ffffff"
+STEP_SIZE = 28
+LIMIT_VALUE_W = 84
 
 
 def draw_end_button(paint: Painter, on: bool, armed: bool) -> None:
@@ -27,3 +30,21 @@ def draw_tabs(paint: Painter, tabs: tuple[tuple[str, str], ...], current: str) -
         paint.text(TAB_LEFT + index * TAB_GAP, TAB_Y, label, 15, theme.TEXT if active else theme.MUTED,
                    anchor="w", bold=active, tag=tag)
         paint.bind(tag, f"tab:{name}")
+
+
+# 下一局的時間限制 用 − 與 + 一次調一分鐘 0 代表不限時
+def draw_time_limit(paint: Painter, seconds: int) -> None:
+    minutes = round(seconds / SECONDS_PER_MINUTE)
+    plus_x = PANEL_RIGHT - STEP_SIZE / 2
+    value_x = plus_x - STEP_SIZE / 2 - LIMIT_VALUE_W / 2
+    minus_x = value_x - LIMIT_VALUE_W / 2 - STEP_SIZE / 2
+    paint.text(minus_x - STEP_SIZE / 2 - 8, TAB_Y, "下一局時間限制", 13, theme.MUTED, anchor="e")
+    paint.text(value_x, TAB_Y, f"{minutes} 分鐘" if minutes else "不限時", 15, theme.TEXT, bold=True)
+    for x, label, value, enabled in ((minus_x, "−", minutes - 1, minutes > 0),
+                                     (plus_x, "+", minutes + 1, minutes < MAX_MINUTES)):
+        tag = paint.new_tag()
+        top = TAB_Y - STEP_SIZE / 2
+        paint.rect(x - STEP_SIZE / 2, top, STEP_SIZE, STEP_SIZE, theme.PANEL if enabled else theme.BOX_DISABLED, tag, radius=6)
+        paint.text(x, TAB_Y, label, 16, theme.TEXT if enabled else theme.MUTED, bold=True, tag=tag)
+        if enabled:
+            paint.bind(tag, f"limit:{value}")

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from client_side.client_session import ClientSession
 from game.names import NAME_COMMAND, NAME_MAX
+from game.time_limit import WARNING_SECONDS
 from game.note_marks import DOUBLE_TAP_SECONDS, MARKS_HINT
 from input.confirm_guard import CONFIRM_SECONDS
 from input.lobby_guard import LOBBY_GUARD_SECONDS
@@ -36,6 +37,7 @@ def build_page() -> str:
     page = page.replace("__LOBBY_GUARD_MS__", str(round(LOBBY_GUARD_SECONDS * MS_PER_SECOND)))
     page = page.replace("__CONFIRM_MS__", str(round(CONFIRM_SECONDS * MS_PER_SECOND)))
     page = page.replace("__NAME_MAX__", str(NAME_MAX)).replace("__NAME_COMMAND__", NAME_COMMAND)
+    page = page.replace("__WARNING_SECONDS__", str(WARNING_SECONDS))
     page = page.replace("__MARKS_HINT__", escape(MARKS_HINT)).replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
     return page.replace("__DOUBLE_TAP_MS__", str(round(DOUBLE_TAP_SECONDS * MS_PER_SECOND)))
 

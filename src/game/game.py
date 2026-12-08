@@ -5,6 +5,7 @@ from collections.abc import Callable
 from game.names import NAME_MAX, name_error
 from game.rank import Rank
 from game.rules import DIGITS, check, gen_ans, is_result
+from game.time_limit import WARNING_SECONDS
 from interface.types import ALL, Event
 
 MIN_LENGTH, MAX_LENGTH = 1, len(DIGITS)
@@ -12,12 +13,17 @@ MIN_LENGTH, MAX_LENGTH = 1, len(DIGITS)
 
 class Game:
     def __init__(self, length: int, make_ans: Callable[[int], str] = gen_ans, guess_delay: float = 0,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic, time_limit: float = 0) -> None:
         if not MIN_LENGTH <= length <= MAX_LENGTH:
             raise ValueError(f"len must be {MIN_LENGTH} ~ {MAX_LENGTH}, got {length}")
         self.length = length
         self.guess_delay = guess_delay
         self.clock = clock
+        # time_limit 是下一局的秒數 0 代表不限時 本局開始時才複製到 round_limit
+        self.time_limit = time_limit
+        self.round_limit = 0.0
+        self.deadline = 0.0
+        self.warned = False
         self.last_guess: dict[str, float] = {}
         self.make_ans = make_ans
         self.user: dict[str, int] = {}
@@ -81,7 +87,8 @@ class Game:
             self.rank.add(digest, self.total, self.names.get(digest, ""))
         self.playing.add(digest)
         info = {"number": self.user[digest], "total": self.total, "length": self.length,
-                "winners": self.winners, "first": self.first, "first_name": self.first_name, "rejoin": rejoin}
+                "winners": self.winners, "first": self.first, "first_name": self.first_name, "rejoin": rejoin,
+                "remaining": self.remaining()}
         return [Event(ALL, "player_joined", {"number": self.user[digest], "total": self.total}),
                 Event(digest, "joined", info)]
 
@@ -116,8 +123,30 @@ class Game:
         self.first_name = ""
         self.total = len(players)
         self.rank.reset({d: self.user[d] for d in players}, self.names)
-        return [Event(d, "start", {"number": self.user[d], "total": self.total, "length": self.length})
+        self.round_limit = self.time_limit
+        self.deadline = self.clock() + self.round_limit if self.round_limit else 0.0
+        self.warned = False
+        return [Event(d, "start", {"number": self.user[d], "total": self.total, "length": self.length,
+                                   "remaining": self.remaining()})
                 for d in players] + [self._lobby()]
+
+    # 本局剩下幾秒 不限時或沒有進行中的局回傳 0
+    def remaining(self) -> int:
+        if not self.on or not self.deadline:
+            return 0
+        return max(1, math.ceil(self.deadline - self.clock()))
+
+    # server 每秒呼叫一次 剩一分鐘時提醒還在猜的人 時間到就結束本局
+    def tick(self) -> list[Event]:
+        if not self.on or not self.deadline:
+            return []
+        left = self.deadline - self.clock()
+        if left <= 0:
+            return self.force_end("round_timeout")
+        if left <= WARNING_SECONDS and not self.warned and self.round_limit > WARNING_SECONDS:
+            self.warned = True
+            return [Event(d, "time_warning", {"seconds": math.ceil(left)}) for d in self.playing]
+        return []
 
     def guess(self, digest: str, val: str) -> list[Event]:
         if not self.on:
@@ -162,17 +191,18 @@ class Game:
             return self._end_round("round_end")
         return []
 
-    # 主辦方強制結束 還在猜的人記成未猜完
-    def force_end(self) -> list[Event]:
+    # 主辦方強制結束或時間到 還在猜的人記成未猜完
+    def force_end(self, kind: str = "round_stopped") -> list[Event]:
         if not self.on:
             return []
         for digest in self.playing:
             self.rank.mark_unfinished(digest)
         self.playing.clear()
-        return self._end_round("round_stopped")
+        return self._end_round(kind)
 
     def _end_round(self, kind: str) -> list[Event]:
         self.on = False
+        self.deadline = 0.0
         return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total})]
 
     # 斷線保留位置 在大廳會取消進入與準備 免得擋住別人開局 遊戲中的位置原封不動
@@ -198,6 +228,7 @@ class Game:
         return {"number": self.user[digest] if in_round else 0, "name": self.names.get(digest, ""), "on": self.on,
                 "length": self.length, "total": self.total, "winners": self.winners, "first": self.first,
                 "first_name": self.first_name, "won": in_round and self.rank.has_won(digest),
+                "remaining": self.remaining(),
                 "entered": digest in self.entered, "ready": digest in self.ready}
 
     # 改名 參加這一場的人要等本場結束 空字串代表清除名字

@@ -83,7 +83,8 @@ def monitor():
     calls = []
     actions = MonitorActions(snapshot=lambda: {"target": ""}, set_target=lambda _: None,
                              end_round=lambda: calls.append("end") or True,
-                             kick=lambda player: calls.append(player) or True)
+                             kick=lambda player: calls.append(player) or True,
+                             set_time_limit=lambda minutes: calls.append(minutes) or True)
     app = Flask(__name__)
     register_monitor(app, "page", lambda message: message, TOKEN, actions, lambda _: "")
     return app.test_client(), calls
@@ -121,3 +122,11 @@ def test_rename_over_the_wire_and_duplicate_rejected(server):
     b.send("n andy")
     assert wait_for(lambda: a.state.name == "Andy")
     assert wait_for(lambda: b.state.notice_kind == "name_taken") and b.state.name == ""
+
+
+def test_monitor_time_limit_route(monitor):
+    client, calls = monitor
+    client.set_cookie(COOKIE, TOKEN)
+    assert client.post("/monitor/time_limit", json={"minutes": "15"}).get_json() == {"ok": True}
+    assert client.post("/monitor/time_limit", json={"minutes": "-2"}).get_json() == {"ok": False}
+    assert calls == [15]

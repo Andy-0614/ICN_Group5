@@ -2,6 +2,7 @@ import json
 from html import escape
 from pathlib import Path
 
+from game.time_limit import MAX_MINUTES
 from input.confirm_guard import CONFIRM_SECONDS
 from interface import theme
 from interface.i18n_zh import PLAYER_STATUS, STATUS
@@ -21,6 +22,7 @@ def build_monitor_page() -> str:
     page = page.replace("__STATUS_ZH__", json.dumps(STATUS, ensure_ascii=False))
     page = page.replace("__PLAYER_STATUS_ZH__", json.dumps(PLAYER_STATUS, ensure_ascii=False))
     page = page.replace("__CONFIRM_MS__", str(CONFIRM_SECONDS * MS_PER_SECOND))
+    page = page.replace("__MAX_MINUTES__", str(MAX_MINUTES))
     return fill_colors(page)
 
 

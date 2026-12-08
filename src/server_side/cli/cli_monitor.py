@@ -1,6 +1,7 @@
 import time
 from typing import TYPE_CHECKING
 
+from game.time_limit import MAX_MINUTES, TIME_COMMAND, parse_minutes
 from input.confirm_guard import CONFIRM_SECONDS, ConfirmGuard
 from output import terminal_log
 
@@ -8,7 +9,8 @@ if TYPE_CHECKING:
     from server_side.game_server import GameServer
 
 END_COMMAND = "end"
-HELP = f"commands: {END_COMMAND} (twice) force-end the round | help"
+HELP = (f"commands: {END_COMMAND} (twice) force-end the round | "
+        f"{TIME_COMMAND} MINUTES time limit for next round (0 = none, max {MAX_MINUTES}) | help")
 
 
 # server 終端機指令 沒有可讀的終端機時就只是等待
@@ -25,6 +27,12 @@ def run(server: "GameServer") -> None:
 
 def handle(server: "GameServer", guard: ConfirmGuard, command: str) -> None:
     if not command:
+        return
+    head, _, argument = command.partition(" ")
+    if head == TIME_COMMAND:
+        minutes = parse_minutes(argument)
+        if minutes is None or not server.set_time_limit(minutes):
+            terminal_log.info("server", HELP)
         return
     if command != END_COMMAND:
         terminal_log.info("server", HELP)

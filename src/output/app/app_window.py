@@ -2,6 +2,7 @@ import tkinter as tk
 from collections.abc import Callable
 
 from game.client_state import ClientState
+from game.time_limit import WARNING_SECONDS
 from game.rules import duplicate_positions
 from interface import theme
 from game.note_marks import MARKS_HINT
@@ -146,14 +147,15 @@ class AppWindow:
         if action:
             self.paint.bind(tag, action)
 
-    def _draw_header(self, labels: dict[str, str]) -> None:
+    def _draw_header(self, labels: dict[str, str], urgent: bool = False) -> None:
         self.paint.text(PAD, HEADER_Y, labels["number"], PLAYER_SIZE, theme.PLAYER, anchor="w", bold=True)
         self.paint.text(PAD, 60, labels["first"], 15, theme.TEXT, anchor="w")
+        self.paint.text(WIDTH / 2, 60, labels["timer"], 15, theme.ERROR if urgent else theme.TEXT, bold=True)
         self.paint.text(WIDTH - PAD, 60, labels["winners"], 15, theme.TEXT, anchor="e")
 
     def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: str,
                         marks: list[list[int]]) -> None:
-        self._draw_header(labels)
+        self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
         bottom = draw_marks(self.paint, PAD, 210, WIDTH - 2 * PAD, 160, marks)
         self.paint.text(WIDTH / 2, bottom + 8, MARKS_HINT, 12, theme.MUTED, anchor="n")
@@ -161,7 +163,7 @@ class AppWindow:
         self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "keyboard", 28, theme.TEXT, "view:keypad")
 
     def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: str) -> None:
-        self._draw_header(labels)
+        self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
         self.paint.text(WIDTH / 2, 211, labels["notice"], 20, theme.WARN, bold=True, max_width=WIDTH - 2 * PAD)
         for index in range(9):

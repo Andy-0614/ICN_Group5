@@ -1,4 +1,5 @@
 from game.client_state import ClientState
+from game.time_limit import clock_text
 from interface.messages import render_kind
 from output import terminal_log
 
@@ -23,7 +24,7 @@ class CliView:
             text = render_kind(state.notice_kind, state.notice_info)
             terminal_log.show("  " + text.replace("\n", "\n  "))
         self.seen_rows = len(state.history)
-        if state.notice_kind in ("start", "joined", "someone_won") and state.number:
+        if state.notice_kind in ("start", "joined", "someone_won", "resumed") and state.number:
             self.show_status(state)
 
     def show_lobby(self, state: ClientState) -> None:
@@ -38,4 +39,6 @@ class CliView:
 
     def show_status(self, state: ClientState) -> None:
         first = f"player {state.first}" if state.first else "-"
-        terminal_log.show(f"  [player {state.number}] first winner {first}  winners {state.winners}/{state.total}")
+        time_left = f"  time left {clock_text(state.remaining)}" if state.ends_at else ""
+        terminal_log.show(f"  [player {state.number}] first winner {first}  winners {state.winners}/{state.total}"
+                          + time_left)

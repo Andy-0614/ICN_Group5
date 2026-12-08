@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from interface import theme
 from input.app.monitor_input import PLAYERS_TAB, RANK_TAB
-from output.app.monitor.controls import draw_end_button, draw_tabs
+from output.app.monitor.controls import draw_end_button, draw_tabs, draw_time_limit
 from output.app.monitor.players_panel import draw_players
 from output.app.monitor.qr_panel import draw_qr_panel
 from output.app.monitor.rank_panel import draw_rank
@@ -40,6 +40,7 @@ class MonitorWindow:
         draw_end_button(self.paint, data["on"], "end" in armed)
         draw_stats(self.paint, data, show_answer)
         draw_tabs(self.paint, TABS, tab)
+        draw_time_limit(self.paint, data["time_limit"])
         if tab == PLAYERS_TAB:
             draw_players(self.paint, data, armed)
         else:

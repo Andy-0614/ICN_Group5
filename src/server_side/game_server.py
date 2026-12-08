@@ -1,10 +1,12 @@
 import threading
+import time
 from collections.abc import Callable
 
 from env.config_file import load_json, update_json
 from game.game import Game
 from game.names import parse_name_command
 from game.reconnect import parse_resume_command
+from game.time_limit import MAX_MINUTES, SECONDS_PER_MINUTE
 from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
 from interface.types import ALL, Addr, Channel, Event
@@ -14,11 +16,15 @@ from output import terminal_log
 from output.net.net_sender import NetSender, send_event
 
 
+TICK_SECONDS = 1
+
+
 class GameServer:
     def __init__(self) -> None:
         self.config = load_json()
         self.addr: Addr = ("0.0.0.0", int(self.config["port"]))
-        self.game = Game(int(self.config["len"]), guess_delay=float(self.config["guess_delay"]))
+        self.game = Game(int(self.config["len"]), guess_delay=float(self.config["guess_delay"]),
+                         time_limit=float(self.config["time_limit"]))
         self.out = NetSender(self.addr)
         self.lock = threading.RLock()
         self.target = ""
@@ -40,6 +46,8 @@ class GameServer:
                 "rank": self.game.rank.rows(),
                 "players": self.game.players(),
                 "target": self.target,
+                "time_limit": round(self.game.time_limit),
+                "remaining": self.game.remaining(),
             }
 
     # 主辦方強制結束本局 沒有進行中的局就回傳 False
@@ -67,6 +75,22 @@ class GameServer:
         channel.close()
         terminal_log.info("server", "player kicked by host")
         return True
+
+    # 設定下一局的時間限制 0 代表不限時 進行中的這局不受影響
+    def set_time_limit(self, minutes: int) -> bool:
+        if not 0 <= minutes <= MAX_MINUTES:
+            return False
+        with self.lock:
+            self.game.time_limit = minutes * SECONDS_PER_MINUTE
+        update_json({"time_limit": minutes * SECONDS_PER_MINUTE})
+        terminal_log.info("server", f"time limit for next round: {minutes} min" if minutes else "next round has no time limit")
+        return True
+
+    # 每秒檢查一次時間 時間到時跟主辦方強制結束一樣
+    def tick_forever(self) -> None:
+        while True:
+            time.sleep(TICK_SECONDS)
+            self.run(self.game.tick)
 
     def set_target(self, target: str) -> None:
         with self.lock:
@@ -237,6 +261,7 @@ class GameServer:
             self.target = f"{self.local_ip}:{self.addr[1]}"
             terminal_log.info("server", f"listening on {self.addr[0]}:{self.addr[1]} (Ctrl+C to stop)")
             threading.Thread(target=accept_loop, args=(srv, self.on_connect), daemon=True).start()
+            threading.Thread(target=self.tick_forever, daemon=True).start()
             try:
                 show(self)
             except KeyboardInterrupt:

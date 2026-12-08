@@ -5,12 +5,13 @@ from game.names import NAME_COMMAND
 from input.app.app_input import AppInput
 from output import terminal_log
 from output.app.app_window import AppWindow
+from output.labels import timer_label
 
 
 def run() -> None:
     session = ClientSession(on_log=terminal_log.show)
     state = session.state
-    seen_version, seen_round = -1, 0
+    seen_version, seen_round, seen_timer = -1, 0, ""
 
     def in_background(task, *args) -> None:
         threading.Thread(target=task, args=args, daemon=True).start()
@@ -32,11 +33,12 @@ def run() -> None:
                     on_rename=lambda: in_background(session.send, f"{NAME_COMMAND} {window.name_text()}"))
 
     def poll_session() -> None:
-        nonlocal seen_version, seen_round
+        nonlocal seen_version, seen_round, seen_timer
         with session.lock:
-            if session.version == seen_version:
+            timer = timer_label(state)
+            if session.version == seen_version and timer == seen_timer:
                 return
-            seen_version = session.version
+            seen_version, seen_timer = session.version, timer
             if state.round != seen_round:
                 seen_round = state.round
                 keys.clear()
