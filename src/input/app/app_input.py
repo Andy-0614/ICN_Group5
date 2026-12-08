@@ -14,13 +14,14 @@ MS_PER_SECOND, REDRAW_SLACK_MS = 1000, 50
 class AppInput:
     def __init__(self, root: tk.Tk, state: ClientState, on_submit: Callable[[str], None],
                  on_connect: Callable[[], None], on_exit: Callable[[], None], on_change: Callable[[], None],
-                 on_rename: Callable[[], None] = lambda: None) -> None:
+                 on_rename: Callable[[], None] = lambda: None, on_lang: Callable[[], None] = lambda: None) -> None:
         self.root = root
         self.state = state
         self.on_submit = on_submit
         self.on_connect = on_connect
         self.on_exit = on_exit
         self.on_rename = on_rename
+        self.on_lang = on_lang
         self.on_change = on_change
         self.typed = ""
         self.view = "note"
@@ -73,6 +74,9 @@ class AppInput:
             self.on_exit()
         elif name == "name":
             self.on_rename()
+        elif name == "lang":
+            self.on_lang()
+            self.on_change()
 
     def is_full(self) -> bool:
         return len(self.typed) >= self.state.length

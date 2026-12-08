@@ -5,11 +5,13 @@ from game.client_state import ClientState
 from game.time_limit import WARNING_SECONDS
 from game.rules import duplicate_positions
 from interface import theme
-from game.note_marks import MARKS_HINT
 from output.app.marks_grid import draw_marks
 from output.app.painter import Painter, prepare_windows, set_window_icon
 from output.icon_metrics import icon_size_for_text
 from output.app.svg_icons import render as render_icon
+from game.names import NAME_MAX
+from interface.messages import ZH
+from interface.ui_text import ui
 from output.labels import header_labels
 
 WIDTH, HEIGHT, PAD = 440, 680, 16
@@ -24,13 +26,15 @@ CONFIRM_GAP = 8
 LOBBY_TOP = 340
 NAME_ROW = (70, 280, 220, 72, 40)
 BOARD_TOP, BOARD_ROW = 512, 26
+LANG_BUTTON = (56, 28)
 BOARD_COLUMNS = (PAD + 40, PAD + 64, WIDTH - PAD - 150, WIDTH - PAD - 72, WIDTH - PAD)
 
 
 class AppWindow:
-    def __init__(self, on_action: Callable[[str], None], default_target: str) -> None:
+    def __init__(self, on_action: Callable[[str], None], default_target: str, lang: str = ZH) -> None:
         prepare_windows()
         self.on_action = on_action
+        self.lang = lang
         self._after = ""
 
         self.root = tk.Tk()
@@ -77,7 +81,7 @@ class AppWindow:
     def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]],
                armed: frozenset[str] = frozenset()) -> None:
         self.canvas.delete("all")
-        labels = header_labels(state)
+        labels = header_labels(state, self.lang)
         if not state.online:
             self._draw_connect(labels)
         elif not state.playing:
@@ -90,19 +94,29 @@ class AppWindow:
         action = f"cmd:{command}" if command else "exit"
         color = theme.ERROR if command in armed else theme.TEXT
         if command in armed:
-            self.paint.text(WIDTH - PAD - CLOSE_SIZE - CONFIRM_GAP, HEADER_Y, "再按一次離開", 14, theme.ERROR,
+            self.paint.text(WIDTH - PAD - CLOSE_SIZE - CONFIRM_GAP, HEADER_Y, ui("confirm_leave", self.lang), 14, theme.ERROR,
                             anchor="e", bold=True)
         self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, color, action)
+        if not state.playing:
+            self._lang_button()
+
+    # 連線畫面與大廳左上角切換語言 顯示的是另一種語言的名稱
+    def _lang_button(self) -> None:
+        width, height = LANG_BUTTON
+        tag = self.paint.new_tag()
+        self.paint.rect(PAD, HEADER_Y - height / 2, width, height, theme.PANEL, tag, radius=8)
+        self.paint.text(PAD + width / 2, HEADER_Y, ui("lang_toggle", self.lang), 13, theme.TEXT, bold=True, tag=tag)
+        self.paint.bind(tag, "lang")
 
     def _draw_connect(self, labels: dict[str, str]) -> None:
         self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
-        self.paint.text(WIDTH / 2, 222, "連線目標", 14, theme.MUTED)
+        self.paint.text(WIDTH / 2, 222, ui("connect_target", self.lang), 14, theme.MUTED)
         self.paint.rect(PAD + 44, 242, WIDTH - 2 * PAD - 88, 48, theme.PANEL, self.paint.new_tag())
         self.canvas.create_window(WIDTH / 2, 266, window=self.target_entry, width=WIDTH - 2 * PAD - 112, height=30)
         self.target_entry.focus_set()
         tag = self.paint.new_tag()
         self.paint.rect((WIDTH - 240) / 2, 310, 240, 64, theme.BOX, tag)
-        self.paint.text(WIDTH / 2, 342, "連線", 22, theme.BOX_TEXT, bold=True, tag=tag)
+        self.paint.text(WIDTH / 2, 342, ui("connect", self.lang), 22, theme.BOX_TEXT, bold=True, tag=tag)
         self.paint.bind(tag, "connect")
         self.paint.text(WIDTH / 2, 410, labels["notice"], 14, theme.MUTED, max_width=WIDTH - 2 * PAD)
 
@@ -112,13 +126,13 @@ class AppWindow:
         self.paint.text(WIDTH / 2, 240, labels["lobby"], 16, theme.TEXT)
         self._draw_name_row(state.name)
         if state.on:
-            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "加入戰局", "cmd:j")
+            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", ui("join_round", self.lang), "cmd:j")
         elif state.ready:
-            self._lobby_button(LOBBY_TOP, theme.PANEL, theme.MAYBE, "", "已準備", "cmd:s")
+            self._lobby_button(LOBBY_TOP, theme.PANEL, theme.MAYBE, "", ui("ready_done", self.lang), "cmd:s")
         elif state.entered:
-            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "準備好？", "cmd:s")
+            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", ui("ready_q", self.lang), "cmd:s")
         else:
-            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
+            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", ui("enter", self.lang), "cmd:j")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
                         anchor="n", max_width=WIDTH - 2 * PAD)
         self._draw_board(state)
@@ -127,7 +141,7 @@ class AppWindow:
     def _draw_board(self, state: ClientState) -> None:
         if not state.leaderboard:
             return
-        self.paint.text(WIDTH / 2, BOARD_TOP, "累積排行", 13, theme.MUTED)
+        self.paint.text(WIDTH / 2, BOARD_TOP, ui("leaderboard", self.lang), 13, theme.MUTED)
         place_x, name_x, solved_x, average_x, best_x = BOARD_COLUMNS
         for index, row in enumerate(state.leaderboard):
             y = BOARD_TOP + (index + 1) * BOARD_ROW
@@ -135,15 +149,15 @@ class AppWindow:
             ink = theme.PLAYER if me else theme.TEXT
             self.paint.text(place_x, y, f"{row['place']}.", 14, ink, anchor="e", bold=me)
             self.paint.text(name_x, y, row["name"], 14, ink, anchor="w", bold=me, max_width=solved_x - name_x - 70)
-            self.paint.text(solved_x, y, f"猜對 {row['solved']} 場", 13, theme.MUTED, anchor="e")
+            self.paint.text(solved_x, y, ui("board_solved", self.lang, count=row["solved"]), 13, theme.MUTED, anchor="e")
             if row["solved"]:
-                self.paint.text(average_x, y, f"平均 {row['average']}", 13, theme.MUTED, anchor="e")
-                self.paint.text(best_x, y, f"最佳 {row['best']}", 13, theme.MUTED, anchor="e")
+                self.paint.text(average_x, y, ui("board_average", self.lang, value=row["average"]), 13, theme.MUTED, anchor="e")
+                self.paint.text(best_x, y, ui("board_best", self.lang, value=row["best"]), 13, theme.MUTED, anchor="e")
 
     # 大廳的名字欄 正在輸入時不覆蓋 其他時候顯示目前的名字
     def _draw_name_row(self, name: str) -> None:
         left, top, entry_w, button_w, height = NAME_ROW
-        hint = "名字（最多 12 字）" if name else "取名後才會記錄排行（最多 12 字）"
+        hint = ui("name_label" if name else "name_label_unnamed", self.lang, max=NAME_MAX)
         self.paint.text(WIDTH / 2, top - 12, hint, 12, theme.MUTED)
         self.paint.rect(left, top, entry_w, height, theme.PANEL)
         self.canvas.create_window(left + entry_w / 2, top + height / 2, window=self.name_entry,
@@ -154,7 +168,7 @@ class AppWindow:
         tag = self.paint.new_tag()
         button_left = left + entry_w + 8
         self.paint.rect(button_left, top, button_w, height, theme.BOX, tag)
-        self.paint.text(button_left + button_w / 2, top + height / 2, "儲存", 15, theme.BOX_TEXT, bold=True, tag=tag)
+        self.paint.text(button_left + button_w / 2, top + height / 2, ui("save", self.lang), 15, theme.BOX_TEXT, bold=True, tag=tag)
         self.paint.bind(tag, "name")
 
     def _lobby_button(self, top: int, fill: str, ink: str, icon: str, text: str, action: str) -> None:
@@ -178,8 +192,8 @@ class AppWindow:
                         marks: list[list[int]]) -> None:
         self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
-        bottom = draw_marks(self.paint, PAD, 210, WIDTH - 2 * PAD, 160, marks)
-        self.paint.text(WIDTH / 2, bottom + 8, MARKS_HINT, 12, theme.MUTED, anchor="n")
+        bottom = draw_marks(self.paint, PAD, 210, WIDTH - 2 * PAD, 160, marks, self.lang)
+        self.paint.text(WIDTH / 2, bottom + 8, ui("marks_hint", self.lang), 12, theme.MUTED, anchor="n")
         self._history(bottom + 84, state)
         self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "keyboard", 28, theme.TEXT, "view:keypad")
 

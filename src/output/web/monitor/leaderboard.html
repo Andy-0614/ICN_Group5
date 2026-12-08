@@ -9,14 +9,14 @@
 </style>
 <section class="board">
   <div class="head">
-    <h2>累積排行（依猜對場數 → 平均次數 → 最佳成績）</h2>
-    <button class="danger" id="clear-board">清除排行</button>
+    <h2 data-i18n="board_title"></h2>
+    <button class="danger" id="clear-board"></button>
   </div>
   <table>
-    <thead><tr><th>名次</th><th>名字</th><th>猜對場數</th><th>參加場數</th><th>平均次數</th><th>最佳</th></tr></thead>
+    <thead><tr><th data-i18n="board_place"></th><th data-i18n="col_name"></th><th data-i18n="board_solved_col"></th><th data-i18n="board_played_col"></th><th data-i18n="board_average_col"></th><th data-i18n="board_best_col"></th></tr></thead>
     <tbody id="board-rows"></tbody>
   </table>
-  <div class="empty" id="board-empty">還沒有紀錄，玩家取名後完成的場次才會記錄</div>
+  <div class="empty" id="board-empty" data-i18n="board_empty"></div>
 </section>
 <script>
   const clearButton = document.getElementById("clear-board");
@@ -37,7 +37,7 @@
     const armed = isArmed("clear");
     clearButton.disabled = !data.leaderboard.length;
     clearButton.classList.toggle("armed", armed);
-    clearButton.textContent = armed ? "再按一次確認清除" : "清除排行";
+    clearButton.textContent = t(armed ? "board_clear_confirm" : "board_clear");
     const key = JSON.stringify(data.leaderboard);
     if (key === shownBoard) return;
     shownBoard = key;

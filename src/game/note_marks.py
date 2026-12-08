@@ -1,7 +1,6 @@
 MARK_NONE, MARK_MAYBE, MARK_NOT = 0, 1, 2
 DIGITS = "0123456789"
 DOUBLE_TAP_SECONDS = 0.35
-MARKS_HINT = "點一下 是可能的數字\n點兩下 是不可能的數字\n已經有標記 再點一下就清除"
 
 
 def new_marks(length: int) -> list[list[int]]:

@@ -12,10 +12,10 @@
 <aside class="qr-panel">
   <div class="qr"><img id="qr-image" alt="QR code"></div>
   <div class="target" id="qr-target"></div>
-  <div class="hint">掃描 QR code 開啟網頁就能玩</div>
+  <div class="hint" data-i18n="qr_hint"></div>
   <form id="qr-form">
-    <input id="qr-input" placeholder="例如 https://xxx.trycloudflare.com" autocomplete="off">
-    <button type="submit">更新</button>
+    <input id="qr-input" data-i18n-placeholder="qr_placeholder" autocomplete="off">
+    <button type="submit" data-i18n="update"></button>
   </form>
 </aside>
 <script>

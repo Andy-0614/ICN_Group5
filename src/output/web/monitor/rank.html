@@ -8,20 +8,20 @@
 </style>
 <section class="rank">
   <table>
-    <thead><tr><th>答對順序</th><th>玩家</th><th>猜了幾次</th><th>狀態</th></tr></thead>
+    <thead><tr><th data-i18n="rank_order"></th><th data-i18n="rank_player"></th><th data-i18n="rank_guesses"></th><th data-i18n="status"></th></tr></thead>
     <tbody id="rank-rows"></tbody>
   </table>
-  <div class="empty" id="rank-empty">還沒有開始過遊戲</div>
+  <div class="empty" id="rank-empty" data-i18n="rank_empty"></div>
 </section>
 <script>
-  const STATUS = __STATUS_ZH__;
+  const STATUS = __STATUS__;
 
   function rankRow(player) {
     const row = document.createElement("tr");
     if (player.order) row.className = "won";
     else if (player.status === "left") row.className = "left";
-    const who = player.name ? player.name + "（" + player.number + " 號）" : player.number + " 號";
-    for (const value of [player.order || "—", who, player.guesses, STATUS[player.status]]) {
+    const who = player.name ? t("rank_who", { name: player.name, number: player.number }) : t("number_short", { number: player.number });
+    for (const value of [player.order || "—", who, player.guesses, STATUS[lang][player.status]]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);

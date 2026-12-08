@@ -1,5 +1,7 @@
 from game.note_marks import DIGITS, MARK_MAYBE, MARK_NOT
 from interface import theme
+from interface.messages import ZH
+from interface.ui_text import ui
 from output.app.painter import Painter
 from output.app.raster import stroke_image
 
@@ -13,13 +15,13 @@ def cell_size(width: float, length: int, max_height: float) -> int:
 
 
 def draw_marks(paint: Painter, left: float, top: float, width: float, max_height: float,
-               marks: list[list[int]]) -> float:
+               marks: list[list[int]], lang: str = ZH) -> float:
     size = cell_size(width, len(marks), max_height)
     step = size + GAP
     grid_left = left + (width - LABEL_W - step * len(DIGITS)) / 2 + LABEL_W
     for position, row in enumerate(marks):
         y = top + position * step
-        paint.text(grid_left - 8, y + size / 2, f"第{position + 1}位", 13, theme.MUTED, anchor="e")
+        paint.text(grid_left - 8, y + size / 2, ui("position", lang, n=position + 1), 13, theme.MUTED, anchor="e")
         for digit_index, mark in enumerate(row):
             draw_cell(paint, grid_left + digit_index * step, y, size, DIGITS[digit_index], mark,
                       f"mark:{position}:{digit_index}")

@@ -14,17 +14,17 @@
   .danger:disabled { opacity: 0.45; cursor: default; }
 </style>
 <section class="stats">
-  <div class="stat"><div class="label">狀態</div><div class="value" id="stat-status"></div></div>
-  <div class="stat"><div class="label">連線人數</div><div class="value" id="stat-connected"></div></div>
-  <div class="stat"><div class="label">猜對人數</div><div class="value" id="stat-winners"></div></div>
-  <div class="stat answer" id="stat-answer-box" title="點一下顯示 / 隱藏"><div class="label">答案 點擊顯示</div><div class="value" id="stat-answer"></div></div>
+  <div class="stat"><div class="label" data-i18n="status"></div><div class="value" id="stat-status"></div></div>
+  <div class="stat"><div class="label" data-i18n="connected_count"></div><div class="value" id="stat-connected"></div></div>
+  <div class="stat"><div class="label" data-i18n="winners_count"></div><div class="value" id="stat-winners"></div></div>
+  <div class="stat answer" id="stat-answer-box" data-i18n-title="answer_toggle"><div class="label" data-i18n="answer_label"></div><div class="value" id="stat-answer"></div></div>
 </section>
 <div class="actions">
-  <label class="limit">下一局時間限制
-    <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> 分鐘（0 = 不限時）
-    <button id="save-limit">儲存</button>
+  <label class="limit"><span data-i18n="next_limit"></span>
+    <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> <span data-i18n="minutes_note"></span>
+    <button id="save-limit" data-i18n="save"></button>
   </label>
-  <button class="danger" id="end-round">強制結束本局</button>
+  <button class="danger" id="end-round"></button>
 </div>
 <script>
   let showAnswer = false;
@@ -47,7 +47,7 @@
   });
   renderers.push((data) => {
     document.getElementById("stat-status").textContent =
-      !data.on ? "等待開始" : data.remaining ? "剩 " + clockText(data.remaining) : "遊戲進行中";
+      !data.on ? t("waiting") : data.remaining ? t("timer", { clock: clockText(data.remaining) }) : t("status_on");
     if (document.activeElement !== limitInput) limitInput.value = Math.round(data.time_limit / SECONDS_PER_MINUTE);
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
@@ -55,6 +55,6 @@
     const armed = data.on && isArmed("end");
     endButton.disabled = !data.on;
     endButton.classList.toggle("armed", armed);
-    endButton.textContent = armed ? "再按一次確認結束" : "強制結束本局";
+    endButton.textContent = t(armed ? "end_confirm" : "end_round");
   });
 </script>

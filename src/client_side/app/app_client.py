@@ -1,6 +1,7 @@
 import threading
 
 from client_side.client_session import ClientSession
+from env.lang import other_lang, remember_lang
 from game.names import NAME_COMMAND
 from input.app.app_input import AppInput
 from output import terminal_log
@@ -8,7 +9,7 @@ from output.app.app_window import AppWindow
 from output.labels import timer_label
 
 
-def run() -> None:
+def run(lang: str) -> None:
     session = ClientSession(on_log=terminal_log.show)
     state = session.state
     seen_version, seen_round, seen_timer = -1, 0, ""
@@ -24,18 +25,24 @@ def run() -> None:
         session.close()
         window.destroy()
 
-    window = AppWindow(on_action=lambda action: keys.on_action(action), default_target=session.default_target)
+    window = AppWindow(on_action=lambda action: keys.on_action(action), default_target=session.default_target,
+                       lang=lang)
+
+    def switch_lang() -> None:
+        window.lang = other_lang(window.lang)
+        remember_lang(window.lang)
     keys = AppInput(window.root, state,
                     on_submit=lambda text: in_background(session.send, text),
                     on_connect=lambda: in_background(session.connect, window.target_text()),
                     on_exit=close,
                     on_change=redraw,
-                    on_rename=lambda: in_background(session.send, f"{NAME_COMMAND} {window.name_text()}"))
+                    on_rename=lambda: in_background(session.send, f"{NAME_COMMAND} {window.name_text()}"),
+                    on_lang=switch_lang)
 
     def poll_session() -> None:
         nonlocal seen_version, seen_round, seen_timer
         with session.lock:
-            timer = timer_label(state)
+            timer = timer_label(state, window.lang)
             if session.version == seen_version and timer == seen_timer:
                 return
             seen_version, seen_timer = session.version, timer

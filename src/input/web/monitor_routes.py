@@ -9,7 +9,7 @@ from game.time_limit import parse_minutes
 COOKIE = "monitor_token"
 LOGIN_PATH = "/monitor/login"
 UNAUTHORIZED, FORBIDDEN, SEE_OTHER = 401, 403, 303
-WRONG_TOKEN = "token 不對"
+WRONG_TOKEN = "wrong_token"
 
 
 @dataclass(frozen=True)

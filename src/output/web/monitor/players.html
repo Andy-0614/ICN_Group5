@@ -9,29 +9,30 @@
   .kick.armed { background: var(--error); color: #ffffff; }
 </style>
 <section class="players">
-  <h2>連線玩家</h2>
+  <h2 data-i18n="tab_players"></h2>
   <table>
-    <thead><tr><th>連線順序</th><th>名字</th><th>本局編號</th><th>狀態</th><th></th></tr></thead>
+    <thead><tr><th data-i18n="players_order"></th><th data-i18n="col_name"></th><th data-i18n="players_number"></th><th data-i18n="status"></th><th></th></tr></thead>
     <tbody id="player-rows"></tbody>
   </table>
-  <div class="empty" id="players-empty">目前沒有玩家連線</div>
+  <div class="empty" id="players-empty" data-i18n="players_empty"></div>
 </section>
 <script>
-  const PLAYER_STATUS = __PLAYER_STATUS_ZH__;
+  const PLAYER_STATUS = __PLAYER_STATUS__;
   let shownPlayers = "";
 
   function kickButton(player) {
     const key = "kick:" + player.id;
     const button = document.createElement("button");
     button.className = "kick" + (isArmed(key) ? " armed" : "");
-    button.textContent = isArmed(key) ? "再按一次確認" : "踢出";
+    button.textContent = t(isArmed(key) ? "kick_confirm" : "kick");
     button.addEventListener("click", () => confirmTap(key, () => postAction("kick", { id: player.id })));
     return button;
   }
 
   function playerRow(player, index) {
     const row = document.createElement("tr");
-    for (const value of [index + 1, player.name || "—", player.number ? player.number + " 號" : "—", PLAYER_STATUS[player.status]]) {
+    const number = player.number ? t("number_short", { number: player.number }) : "—";
+    for (const value of [index + 1, player.name || "—", number, PLAYER_STATUS[lang][player.status]]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
@@ -44,7 +45,7 @@
 
   // 資料沒變就不重畫 避免輪詢把按鈕換掉而吃掉點擊
   renderers.push((data) => {
-    const key = JSON.stringify(data.players) + Object.keys(armedUntil).filter(isArmed).join();
+    const key = lang + JSON.stringify(data.players) + Object.keys(armedUntil).filter(isArmed).join();
     if (key === shownPlayers) return;
     shownPlayers = key;
     document.getElementById("player-rows").replaceChildren(...data.players.map(playerRow));

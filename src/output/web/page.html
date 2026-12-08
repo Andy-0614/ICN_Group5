@@ -63,6 +63,8 @@
   .quit.armed { color: var(--error); }
   .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
   .confirm-hint.armed { display: inline; }
+  .lang-btn { position: absolute; top: 18px; left: 16px; z-index: 1; border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
+  .app.playing .lang-btn { display: none; }
   .lobby-top { position: absolute; top: 16px; right: 10px; display: flex; align-items: center; }
 
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
@@ -118,34 +120,35 @@
 </head>
 <body>
 <div class="app" id="app">
+  <button class="lang-btn" data-lang-toggle data-i18n="lang_toggle"></button>
 
   <div id="connect-view" class="view lobby">
     <div class="title">1A2B</div>
-    <div class="connect-label">連線目標</div>
+    <div class="connect-label" data-i18n="connect_target"></div>
     <input class="target-input" id="target" autocomplete="off" spellcheck="false">
-    <button class="start" data-connect>連線</button>
+    <button class="start" data-connect data-i18n="connect"></button>
     <div class="notice" data-label="notice"></div>
   </div>
 
   <div id="lobby-view" class="view lobby hidden">
     <div class="lobby-top">
-      <span class="confirm-hint" data-confirm="q">再按一次離開</span>
-      <button class="icon-btn quit" data-cmd="q" title="離開 server">__ICON_x__</button>
+      <span class="confirm-hint" data-confirm="q" data-i18n="confirm_leave"></span>
+      <button class="icon-btn quit" data-cmd="q" data-i18n-title="leave_server">__ICON_x__</button>
     </div>
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>
     <div class="name-row">
-      <input class="name-input" id="name" maxlength="__NAME_MAX__" placeholder="取個名字（選填）" autocomplete="off" spellcheck="false">
-      <button class="name-save" data-save-name>儲存</button>
+      <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
+      <button class="name-save" data-save-name data-i18n="save"></button>
     </div>
-    <div class="name-hint" id="name-hint">取名後才會記錄排行</div>
+    <div class="name-hint" id="name-hint" data-i18n="name_hint"></div>
     <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
-      <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text">進入遊戲</span>
+      <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
     </button>
     <div class="notice" data-label="notice"></div>
     <div class="lobby-board" id="lobby-board">
-      <div class="board-title">累積排行</div>
+      <div class="board-title" data-i18n="leaderboard"></div>
       <table><tbody id="board-rows"></tbody></table>
     </div>
   </div>
@@ -154,14 +157,14 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <span class="confirm-hint" data-confirm="x">再按一次離開</span>
-        <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
+        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
       </div>
       <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
     <div class="boxes"></div>
     <div class="marks" id="marks"></div>
-    <div class="marks-hint">__MARKS_HINT__</div>
+    <div class="marks-hint" data-i18n="marks_hint"></div>
     <div class="history">
       <table>
         <thead><tr><th>guess</th><th>1a2b</th></tr></thead>
@@ -169,7 +172,7 @@
       </table>
     </div>
     <div class="bar switch-view">
-      <button class="icon-btn" data-view="keypad" title="鍵盤 (Tab)">__ICON_keyboard__</button>
+      <button class="icon-btn" data-view="keypad" data-i18n-title="keypad_view">__ICON_keyboard__</button>
     </div>
   </div>
 
@@ -177,8 +180,8 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <span class="confirm-hint" data-confirm="x">再按一次離開</span>
-        <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
+        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
       </div>
       <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
@@ -189,14 +192,38 @@
       <button class="key" data-digit="4">4</button><button class="key" data-digit="5">5</button><button class="key" data-digit="6">6</button>
       <button class="key" data-digit="7">7</button><button class="key" data-digit="8">8</button><button class="key" data-digit="9">9</button>
       <button class="key" data-digit="0">0</button>
-      <button class="key send" data-submit title="送出">__ICON_send__</button>
+      <button class="key send" data-submit data-i18n-title="submit">__ICON_send__</button>
     </div>
     <div class="bar switch-view">
-      <button class="icon-btn" data-view="note" title="紀錄 (Tab)">__ICON_notebook-text__</button>
+      <button class="icon-btn" data-view="note" data-i18n-title="note_view">__ICON_notebook-text__</button>
     </div>
   </div>
 </div>
 <script>
+  // 介面語言 預設跟瀏覽器 選過就記在瀏覽器
+  const UI = __UI_TEXT__;
+  const LANG_KEY = "1a2b-lang";
+  let lang = localStorage.getItem(LANG_KEY) || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+  if (!UI[lang]) lang = "en";
+  function t(key, values = {}) {
+    return (UI[lang][key] || UI.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+  }
+  function applyLang() {
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+    document.querySelectorAll("[data-position]").forEach((el) => (el.textContent = t("position", { n: el.dataset.position })));
+  }
+  function toggleLang() {
+    lang = lang === "zh" ? "en" : "zh";
+    localStorage.setItem(LANG_KEY, lang);
+    applyLang();
+    version = -1;
+    render();
+  }
+  applyLang();
+
   const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
   let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
   let typed = "";
@@ -314,7 +341,8 @@
   function makeMarkRow(position) {
     const row = element("div", "mark-row");
     const label = element("div", "label");
-    label.textContent = "第" + (position + 1) + "位";
+    label.dataset.position = position + 1;
+    label.textContent = t("position", { n: position + 1 });
     row.appendChild(label);
     for (let digit = 0; digit < 10; digit++) {
       const cell = element("button", "mark");
@@ -367,7 +395,7 @@
     button.classList.toggle("ready", waiting && !state.ready);
     button.classList.toggle("done", waiting && state.ready);
     document.getElementById("lobby-text").textContent =
-      state.on ? "加入戰局" : state.ready ? "已準備" : state.entered ? "準備好？" : "進入遊戲";
+      t(state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter");
   }
 
   // 大廳的累積排行 自己的名字會標出來
@@ -379,8 +407,8 @@
     document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
       const tr = document.createElement("tr");
       tr.classList.toggle("me", row.name.toLowerCase() === me);
-      const cells = [row.place + ".", row.name, "猜對 " + row.solved + " 場",
-                     row.solved ? "平均 " + row.average : "", row.best ? "最佳 " + row.best : ""];
+      const cells = [row.place + ".", row.name, t("board_solved", { count: row.solved }),
+                     row.solved ? t("board_average", { value: row.average }) : "", row.best ? t("board_best", { value: row.best }) : ""];
       for (const value of cells) {
         const td = document.createElement("td");
         td.textContent = value;
@@ -470,6 +498,7 @@
     if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
+    if ("langToggle" in target.dataset) return toggleLang();
     if ("saveName" in target.dataset) return saveName();
     if ("submit" in target.dataset) return submit();
   }
@@ -524,7 +553,7 @@
   }
   function renderTimer() {
     const left = (endsAt - performance.now()) / MS_PER_SECOND;
-    const text = endsAt && state.on ? "剩 " + clockText(left) : "";
+    const text = endsAt && state.on ? t("timer", { clock: clockText(left) }) : "";
     document.querySelectorAll("[data-timer]").forEach((el) => {
       el.textContent = text;
       el.classList.toggle("urgent", Boolean(text) && left <= WARNING_SECONDS);
@@ -547,7 +576,7 @@
   let version = -1;
   async function poll() {
     try {
-      const data = await (await fetch("/state")).json();
+      const data = await (await fetch("/state?lang=" + lang)).json();
       if (data.version !== version) {
         version = data.version;
         applyState(data);

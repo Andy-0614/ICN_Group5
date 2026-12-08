@@ -1,16 +1,18 @@
+import json
 import re
-from html import escape
 from pathlib import Path
 
 from client_side.client_session import ClientSession
 from game.names import NAME_COMMAND, NAME_MAX
 from game.time_limit import WARNING_SECONDS
-from game.note_marks import DOUBLE_TAP_SECONDS, MARKS_HINT
+from game.note_marks import DOUBLE_TAP_SECONDS
 from input.confirm_guard import CONFIRM_SECONDS
 from input.lobby_guard import LOBBY_GUARD_SECONDS
 from interface import theme
 from output.app_icon import favicon_data_uri
 from output.icon_metrics import icon_em_for_text
+from interface.messages import EN, ZH
+from interface.ui_text import UI
 from output.labels import header_labels
 
 
@@ -38,7 +40,7 @@ def build_page() -> str:
     page = page.replace("__CONFIRM_MS__", str(round(CONFIRM_SECONDS * MS_PER_SECOND)))
     page = page.replace("__NAME_MAX__", str(NAME_MAX)).replace("__NAME_COMMAND__", NAME_COMMAND)
     page = page.replace("__WARNING_SECONDS__", str(WARNING_SECONDS))
-    page = page.replace("__MARKS_HINT__", escape(MARKS_HINT)).replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
     return page.replace("__DOUBLE_TAP_MS__", str(round(DOUBLE_TAP_SECONDS * MS_PER_SECOND)))
 
 
@@ -46,8 +48,9 @@ class WebView:
     def __init__(self, session: ClientSession) -> None:
         self.session = session
 
-    def snapshot(self) -> dict:
+    def snapshot(self, lang: str = ZH) -> dict:
+        lang = lang if lang in (ZH, EN) else ZH
         with self.session.lock:
             state = self.session.state
-            return {"version": self.session.version, "state": state.to_dict(), "labels": header_labels(state),
+            return {"version": self.session.version, "state": state.to_dict(), "labels": header_labels(state, lang),
                     "default_target": self.session.default_target}

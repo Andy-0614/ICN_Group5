@@ -1,9 +1,12 @@
 from collections.abc import Callable
 
+from interface.messages import EN
+from interface.ui_text import ui
 
-def ask_target(default: str) -> str | None:
+
+def ask_target(default: str, lang: str = EN) -> str | None:
     try:
-        text = input(f"target [{default}]: ").strip()
+        text = input(ui("cli_target", lang, default=default)).strip()
     except (KeyboardInterrupt, EOFError):
         return None
     return text or default

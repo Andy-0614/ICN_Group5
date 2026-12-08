@@ -2,6 +2,8 @@ import tkinter as tk
 from collections.abc import Callable
 
 from interface import theme
+from interface.messages import ZH
+from interface.ui_text import ui
 from input.app.monitor_input import BOARD_TAB, PLAYERS_TAB, RANK_TAB
 from output.app.monitor.board_panel import draw_board
 from output.app.monitor.controls import draw_end_button, draw_tabs, draw_time_limit
@@ -12,12 +14,14 @@ from output.app.monitor.stats_panel import draw_stats
 from output.app.painter import Painter, prepare_windows, set_window_icon
 
 WIDTH, HEIGHT = 980, 620
-TABS = ((RANK_TAB, "本局排名"), (PLAYERS_TAB, "連線玩家"), (BOARD_TAB, "累積排行"))
+TABS = ((RANK_TAB, "tab_rank"), (PLAYERS_TAB, "tab_players"), (BOARD_TAB, "tab_board"))
+LANG_LEFT, LANG_Y, LANG_W, LANG_H = 262, 40, 56, 28
 
 
 class MonitorWindow:
-    def __init__(self, on_action: Callable[[str], None]) -> None:
+    def __init__(self, on_action: Callable[[str], None], lang: str = ZH) -> None:
         prepare_windows()
+        self.lang = lang
         self.root = tk.Tk()
         self.root.title("1A2B Monitor")
         set_window_icon(self.root)
@@ -38,17 +42,25 @@ class MonitorWindow:
     def render(self, data: dict, show_answer: bool, tab: str, armed: frozenset[str]) -> None:
         self.canvas.delete("all")
         self.paint.text(28, 40, "1A2B Monitor", 28, theme.TEXT, anchor="w", bold=True)
-        draw_end_button(self.paint, data["on"], "end" in armed)
-        draw_stats(self.paint, data, show_answer)
-        draw_tabs(self.paint, TABS, tab)
-        draw_time_limit(self.paint, data["time_limit"])
+        self._lang_button()
+        draw_end_button(self.paint, data["on"], "end" in armed, self.lang)
+        draw_stats(self.paint, data, show_answer, self.lang)
+        draw_tabs(self.paint, tuple((name, ui(key, self.lang)) for name, key in TABS), tab)
+        draw_time_limit(self.paint, data["time_limit"], self.lang)
         if tab == PLAYERS_TAB:
-            draw_players(self.paint, data, armed)
+            draw_players(self.paint, data, armed, self.lang)
         elif tab == BOARD_TAB:
-            draw_board(self.paint, data, armed)
+            draw_board(self.paint, data, armed, self.lang)
         else:
-            draw_rank(self.paint, data)
-        draw_qr_panel(self.paint, data, self.target_entry)
+            draw_rank(self.paint, data, self.lang)
+        draw_qr_panel(self.paint, data, self.target_entry, self.lang)
+
+    # 標題旁邊切換語言 顯示的是另一種語言的名稱
+    def _lang_button(self) -> None:
+        tag = self.paint.new_tag()
+        self.paint.rect(LANG_LEFT, LANG_Y - LANG_H / 2, LANG_W, LANG_H, theme.PANEL, tag, radius=8)
+        self.paint.text(LANG_LEFT + LANG_W / 2, LANG_Y, ui("lang_toggle", self.lang), 13, theme.TEXT, bold=True, tag=tag)
+        self.paint.bind(tag, "lang")
 
     def every(self, ms: int, task: Callable[[], None]) -> None:
         def tick() -> None:

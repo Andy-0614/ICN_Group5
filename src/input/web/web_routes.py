@@ -39,7 +39,7 @@ def register(app: Flask, page: str, view_for: Callable[[str, Addr], WebView],
 
     @app.get("/state")
     def state():
-        return jsonify(current().snapshot())
+        return jsonify(current().snapshot(request.args.get("lang", "")))
 
     @app.post("/send")
     def send():

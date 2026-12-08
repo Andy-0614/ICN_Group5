@@ -1,23 +1,25 @@
 from game.time_limit import clock_text
 from interface import theme
+from interface.messages import ZH
+from interface.ui_text import ui
 from output.app.painter import Painter
 
 LEFT, TOP, CARD_W, CARD_H, GAP = 28, 76, 124, 80, 10
 
 
-def status_text(data: dict) -> str:
+def status_text(data: dict, lang: str = ZH) -> str:
     if not data["on"]:
-        return "等待開始"
-    return f"剩 {clock_text(data['remaining'])}" if data["remaining"] else "遊戲進行中"
+        return ui("waiting", lang)
+    return ui("timer", lang, clock=clock_text(data["remaining"])) if data["remaining"] else ui("status_on", lang)
 
 
-def draw_stats(paint: Painter, data: dict, show_answer: bool) -> None:
+def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = ZH) -> None:
     answer = "—" if not data["ans"] else data["ans"] if show_answer else "••••"
     cards = [
-        ("狀態", status_text(data), ""),
-        ("連線人數", str(data["connected"]), ""),
-        ("猜對人數", f"{data['winners']}/{data['total']}", ""),
-        ("答案 點擊顯示", answer, "toggle_answer"),
+        (ui("status", lang), status_text(data, lang), ""),
+        (ui("connected_count", lang), str(data["connected"]), ""),
+        (ui("winners_count", lang), f"{data['winners']}/{data['total']}", ""),
+        (ui("answer_label", lang), answer, "toggle_answer"),
     ]
     for index, (label, value, action) in enumerate(cards):
         x = LEFT + index * (CARD_W + GAP)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>1A2B Monitor 登入</title>
+<title>1A2B Monitor</title>
 <link rel="icon" type="image/png" href="__FAVICON__">
 <style>
   @font-face { font-family: "Noto Sans TC"; src: local("Noto Sans TC"), url("/assets/fonts/NotoSansTC-VF.ttf"); font-weight: 100 900; }
@@ -20,10 +20,28 @@
 <body>
 <form method="post" action="/monitor/login">
   <h1>1A2B Monitor</h1>
-  <p>輸入 .env 裡的 server_token</p>
-  <p class="error">__MESSAGE__</p>
+  <p data-i18n="login_prompt"></p>
+  <p class="error" data-i18n="__MESSAGE__"></p>
   <input type="password" name="token" autocomplete="current-password" autofocus required>
-  <button type="submit">登入</button>
+  <button type="submit" data-i18n="login"></button>
 </form>
+<script>
+  // 介面語言 預設跟瀏覽器 選過就記在瀏覽器 和玩家頁共用
+  const UI = __UI_TEXT__;
+  const LANG_KEY = "1a2b-lang";
+  let lang = localStorage.getItem(LANG_KEY) || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+  if (!UI[lang]) lang = "en";
+  function t(key, values = {}) {
+    return (UI[lang][key] || UI.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+  }
+  function applyLang() {
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+  }
+  applyLang();
+  document.title = t("login_title");
+</script>
 </body>
 </html>

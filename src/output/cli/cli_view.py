@@ -1,11 +1,13 @@
 from game.client_state import ClientState
-from game.time_limit import clock_text
-from interface.messages import render_kind
+from interface.messages import EN, render_kind
+from interface.ui_text import ui
 from output import terminal_log
+from output.labels import first_label, lobby_label, player_title, timer_label
 
 
 class CliView:
-    def __init__(self) -> None:
+    def __init__(self, lang: str = EN) -> None:
+        self.lang = lang
         self.seen_notice = 0
         self.seen_rows = 0
         self.seen_lobby = (0, 0, 0)
@@ -23,10 +25,13 @@ class CliView:
         self.seen_board = list(state.leaderboard)
         if not state.leaderboard:
             return
-        terminal_log.show("  leaderboard (set a name with n NAME to be ranked):")
+        terminal_log.show("  " + ui("cli_board_title", self.lang))
         for row in state.leaderboard:
-            average = f"  avg {row['average']}  best {row['best']}" if row["solved"] else ""
-            terminal_log.show(f"  {row['place']:>2}. {row['name']}  solved {row['solved']}/{row['played']}{average}")
+            parts = [f"{row['place']:>2}. {row['name']}", ui("board_solved", self.lang, count=row["solved"])]
+            if row["solved"]:
+                parts += [ui("board_average", self.lang, value=row["average"]),
+                          ui("board_best", self.lang, value=row["best"])]
+            terminal_log.show("  " + "  ".join(parts))
 
     def show_notice(self, state: ClientState) -> None:
         if state.notice_id == self.seen_notice:
@@ -35,7 +40,7 @@ class CliView:
         if len(state.history) > self.seen_rows:
             self.show_history_row(state.history[0])
         else:
-            text = render_kind(state.notice_kind, state.notice_info)
+            text = render_kind(state.notice_kind, state.notice_info, self.lang)
             terminal_log.show("  " + text.replace("\n", "\n  "))
         self.seen_rows = len(state.history)
         if state.notice_kind in ("start", "joined", "someone_won", "resumed") and state.number:
@@ -46,13 +51,12 @@ class CliView:
         if lobby == self.seen_lobby or state.on:
             return
         self.seen_lobby = lobby
-        terminal_log.show(f"  entered {lobby[0]}/{lobby[2]}  ready {lobby[1]}/{lobby[0]}")
+        terminal_log.show("  " + lobby_label(state, self.lang))
 
     def show_history_row(self, item: dict) -> None:
         terminal_log.show(f"  #{item['n']:<3} {item['guess']}  {item['result']}")
 
     def show_status(self, state: ClientState) -> None:
-        first = f"player {state.first}" if state.first else "-"
-        time_left = f"  time left {clock_text(state.remaining)}" if state.ends_at else ""
-        terminal_log.show(f"  [player {state.number}] first winner {first}  winners {state.winners}/{state.total}"
-                          + time_left)
+        parts = [f"[{player_title(state, self.lang)}]", first_label(state, self.lang),
+                 ui("winners", self.lang, winners=state.winners, total=state.total), timer_label(state, self.lang)]
+        terminal_log.show("  " + "  ".join(part for part in parts if part))
