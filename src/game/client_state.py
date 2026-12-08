@@ -30,6 +30,7 @@ class ClientState:
     closed: bool = False
     # 本局結束的時間 用本機的 monotonic 時鐘 0 代表不限時
     ends_at: float = 0.0
+    leaderboard: list[dict] = field(default_factory=list)
 
     def apply(self, kind: str, info: dict) -> None:
         if kind == "lobby":
@@ -40,6 +41,9 @@ class ClientState:
             return
         if kind == "player_joined":
             self.total = int(info["total"])
+            return
+        if kind == "leaderboard":
+            self.leaderboard = list(info["rows"])
             return
         self.notice_kind, self.notice_info = kind, info
         self.notice_id += 1

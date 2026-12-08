@@ -178,7 +178,7 @@ def test_forfeit_lets_round_end():
     start_round(game)
     game.guess("a", ANS)
     events = game.forfeit("b")
-    assert kinds(events) == ["forfeit", "round_end"]
+    assert kinds(events) == ["forfeit", "round_end", "leaderboard"]
     assert kinds(game.forfeit("b")) == ["not_playing"]
 
 
@@ -245,7 +245,7 @@ def test_force_end_reveals_answer_and_marks_unfinished():
     start_round(game)
     game.guess("a", ANS)
     events = game.force_end()
-    assert [(e.to, e.kind) for e in events] == [(ALL, "round_stopped")]
+    assert [(e.to, e.kind) for e in events] == [(ALL, "round_stopped"), (ALL, "leaderboard")]
     assert events[0].info == {"winners": 1, "ans": ANS, "total": 2}
     assert not game.on and not game.playing
     assert [row["status"] for row in game.rank.rows()] == ["won", "unfinished"]

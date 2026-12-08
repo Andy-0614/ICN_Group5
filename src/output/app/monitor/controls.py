@@ -4,7 +4,7 @@ from output.app.painter import Painter
 
 PANEL_RIGHT = 554
 END_W, END_H, END_TOP = 168, 36, 22
-TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 100
+TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 92
 ARMED_TEXT = "#ffffff"
 STEP_SIZE = 28
 LIMIT_VALUE_W = 84

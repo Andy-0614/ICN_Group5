@@ -4,3 +4,4 @@ __pycache__/
 tool/
 .claude/
 config.json
+stats.json

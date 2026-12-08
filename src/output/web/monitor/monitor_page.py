@@ -9,7 +9,7 @@ from interface.i18n_zh import PLAYER_STATUS, STATUS
 from output.app_icon import favicon_data_uri
 
 FOLDER = Path(__file__).parent
-SECTIONS = ("stats", "rank", "players", "qr_panel")
+SECTIONS = ("stats", "rank", "players", "leaderboard", "qr_panel")
 MS_PER_SECOND = 1000
 COLORS = {name: getattr(theme, name) for name in ("BG", "PANEL", "LINE", "TEXT", "MUTED", "BOX", "BOX_TEXT",
                                                 "PLAYER", "ACCENT", "WARN", "ERROR", "OUTER")}

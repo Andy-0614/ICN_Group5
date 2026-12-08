@@ -2,7 +2,8 @@ import tkinter as tk
 from collections.abc import Callable
 
 from interface import theme
-from input.app.monitor_input import PLAYERS_TAB, RANK_TAB
+from input.app.monitor_input import BOARD_TAB, PLAYERS_TAB, RANK_TAB
+from output.app.monitor.board_panel import draw_board
 from output.app.monitor.controls import draw_end_button, draw_tabs, draw_time_limit
 from output.app.monitor.players_panel import draw_players
 from output.app.monitor.qr_panel import draw_qr_panel
@@ -11,7 +12,7 @@ from output.app.monitor.stats_panel import draw_stats
 from output.app.painter import Painter, prepare_windows, set_window_icon
 
 WIDTH, HEIGHT = 980, 620
-TABS = ((RANK_TAB, "本局排名"), (PLAYERS_TAB, "連線玩家"))
+TABS = ((RANK_TAB, "本局排名"), (PLAYERS_TAB, "連線玩家"), (BOARD_TAB, "累積排行"))
 
 
 class MonitorWindow:
@@ -43,6 +44,8 @@ class MonitorWindow:
         draw_time_limit(self.paint, data["time_limit"])
         if tab == PLAYERS_TAB:
             draw_players(self.paint, data, armed)
+        elif tab == BOARD_TAB:
+            draw_board(self.paint, data, armed)
         else:
             draw_rank(self.paint, data)
         draw_qr_panel(self.paint, data, self.target_entry)

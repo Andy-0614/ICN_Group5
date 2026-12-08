@@ -2,8 +2,9 @@ import threading
 import time
 from collections.abc import Callable
 
-from env.config_file import load_json, update_json
+from env.config_file import load_json, load_stats, save_stats, update_json
 from game.game import Game
+from game.leaderboard import Leaderboard
 from game.names import parse_name_command
 from game.reconnect import parse_resume_command
 from game.time_limit import MAX_MINUTES, SECONDS_PER_MINUTE
@@ -25,6 +26,7 @@ class GameServer:
         self.addr: Addr = ("0.0.0.0", int(self.config["port"]))
         self.game = Game(int(self.config["len"]), guess_delay=float(self.config["guess_delay"]),
                          time_limit=float(self.config["time_limit"]))
+        self.game.board = Leaderboard(load_stats())
         self.out = NetSender(self.addr)
         self.lock = threading.RLock()
         self.target = ""
@@ -48,6 +50,7 @@ class GameServer:
                 "target": self.target,
                 "time_limit": round(self.game.time_limit),
                 "remaining": self.game.remaining(),
+                "leaderboard": self.game.board.rows(),
             }
 
     # 主辦方強制結束本局 沒有進行中的局就回傳 False
@@ -74,6 +77,14 @@ class GameServer:
         outbox.flush()
         channel.close()
         terminal_log.info("server", "player kicked by host")
+        return True
+
+    # 主辦方清除累積排行 存檔並通知所有人
+    def clear_leaderboard(self) -> bool:
+        with self.lock:
+            self.run(self.game.clear_board)
+            save_stats(self.game.board.to_dict())
+        terminal_log.info("server", "leaderboard cleared")
         return True
 
     # 設定下一局的時間限制 0 代表不限時 進行中的這局不受影響
@@ -112,6 +123,7 @@ class GameServer:
                 terminal_log.info("server", f"round start, {self.game.total} players, answer {self.game.ans}")
             elif was_on and not self.game.on:
                 update_json({"is_start": False})
+                save_stats(self.game.board.to_dict())
                 terminal_log.info("server", "round over")
             self.deliver(events)
 

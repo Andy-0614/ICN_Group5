@@ -1,0 +1,47 @@
+<style>
+  .board { margin-top: 32px; }
+  .board .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .board h2 { margin: 0; font-size: 16px; color: var(--muted); font-weight: 400; }
+  .board table { width: 100%; border-collapse: collapse; text-align: center; font-size: 15px; }
+  .board th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .board td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .board .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+</style>
+<section class="board">
+  <div class="head">
+    <h2>累積排行（依猜對場數 → 平均次數 → 最佳成績）</h2>
+    <button class="danger" id="clear-board">清除排行</button>
+  </div>
+  <table>
+    <thead><tr><th>名次</th><th>名字</th><th>猜對場數</th><th>參加場數</th><th>平均次數</th><th>最佳</th></tr></thead>
+    <tbody id="board-rows"></tbody>
+  </table>
+  <div class="empty" id="board-empty">還沒有紀錄，玩家取名後完成的場次才會記錄</div>
+</section>
+<script>
+  const clearButton = document.getElementById("clear-board");
+  clearButton.addEventListener("click", () => confirmTap("clear", () => postAction("leaderboard/clear")));
+  let shownBoard = "";
+
+  function boardRow(row) {
+    const tr = document.createElement("tr");
+    for (const value of [row.place, row.name, row.solved, row.played, row.solved ? row.average : "—", row.best || "—"]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      tr.appendChild(cell);
+    }
+    return tr;
+  }
+
+  renderers.push((data) => {
+    const armed = isArmed("clear");
+    clearButton.disabled = !data.leaderboard.length;
+    clearButton.classList.toggle("armed", armed);
+    clearButton.textContent = armed ? "再按一次確認清除" : "清除排行";
+    const key = JSON.stringify(data.leaderboard);
+    if (key === shownBoard) return;
+    shownBoard = key;
+    document.getElementById("board-rows").replaceChildren(...data.leaderboard.map(boardRow));
+    document.getElementById("board-empty").style.display = data.leaderboard.length ? "none" : "block";
+  });
+</script>

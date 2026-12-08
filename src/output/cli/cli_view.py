@@ -9,10 +9,24 @@ class CliView:
         self.seen_notice = 0
         self.seen_rows = 0
         self.seen_lobby = (0, 0, 0)
+        self.seen_board: list[dict] = []
 
     def show(self, state: ClientState) -> None:
         self.show_notice(state)
         self.show_lobby(state)
+        self.show_board(state)
+
+    # 累積排行有變化才印 沒取名的人不會出現在排行
+    def show_board(self, state: ClientState) -> None:
+        if state.leaderboard == self.seen_board:
+            return
+        self.seen_board = list(state.leaderboard)
+        if not state.leaderboard:
+            return
+        terminal_log.show("  leaderboard (set a name with n NAME to be ranked):")
+        for row in state.leaderboard:
+            average = f"  avg {row['average']}  best {row['best']}" if row["solved"] else ""
+            terminal_log.show(f"  {row['place']:>2}. {row['name']}  solved {row['solved']}/{row['played']}{average}")
 
     def show_notice(self, state: ClientState) -> None:
         if state.notice_id == self.seen_notice:

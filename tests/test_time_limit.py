@@ -72,7 +72,7 @@ def test_warning_once_then_time_up_ends_the_round():
     assert game.tick() == []
     clock.now = LIMIT
     end = game.tick()
-    assert kinds(end) == ["round_timeout"] and end[0].info["ans"] == ANS and not game.on
+    assert kinds(end) == ["round_timeout", "leaderboard"] and end[0].info["ans"] == ANS and not game.on
     assert {row["number"]: row["status"] for row in game.rank.rows()} == {1: "unfinished", 2: "won"}
     assert game.tick() == [] and game.remaining() == 0
 

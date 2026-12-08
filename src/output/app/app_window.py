@@ -23,6 +23,8 @@ CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
 CONFIRM_GAP = 8
 LOBBY_TOP = 340
 NAME_ROW = (70, 280, 220, 72, 40)
+BOARD_TOP, BOARD_ROW = 512, 26
+BOARD_COLUMNS = (PAD + 40, PAD + 64, WIDTH - PAD - 150, WIDTH - PAD - 72, WIDTH - PAD)
 
 
 class AppWindow:
@@ -119,11 +121,30 @@ class AppWindow:
             self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
                         anchor="n", max_width=WIDTH - 2 * PAD)
+        self._draw_board(state)
+
+    # 大廳的累積排行 自己的名字用玩家色標出來
+    def _draw_board(self, state: ClientState) -> None:
+        if not state.leaderboard:
+            return
+        self.paint.text(WIDTH / 2, BOARD_TOP, "累積排行", 13, theme.MUTED)
+        place_x, name_x, solved_x, average_x, best_x = BOARD_COLUMNS
+        for index, row in enumerate(state.leaderboard):
+            y = BOARD_TOP + (index + 1) * BOARD_ROW
+            me = bool(state.name) and row["name"].casefold() == state.name.casefold()
+            ink = theme.PLAYER if me else theme.TEXT
+            self.paint.text(place_x, y, f"{row['place']}.", 14, ink, anchor="e", bold=me)
+            self.paint.text(name_x, y, row["name"], 14, ink, anchor="w", bold=me, max_width=solved_x - name_x - 70)
+            self.paint.text(solved_x, y, f"猜對 {row['solved']} 場", 13, theme.MUTED, anchor="e")
+            if row["solved"]:
+                self.paint.text(average_x, y, f"平均 {row['average']}", 13, theme.MUTED, anchor="e")
+                self.paint.text(best_x, y, f"最佳 {row['best']}", 13, theme.MUTED, anchor="e")
 
     # 大廳的名字欄 正在輸入時不覆蓋 其他時候顯示目前的名字
     def _draw_name_row(self, name: str) -> None:
         left, top, entry_w, button_w, height = NAME_ROW
-        self.paint.text(WIDTH / 2, top - 12, "名字（選填 最多 12 字）", 12, theme.MUTED)
+        hint = "名字（最多 12 字）" if name else "取名後才會記錄排行（最多 12 字）"
+        self.paint.text(WIDTH / 2, top - 12, hint, 12, theme.MUTED)
         self.paint.rect(left, top, entry_w, height, theme.PANEL)
         self.canvas.create_window(left + entry_w / 2, top + height / 2, window=self.name_entry,
                                   width=entry_w - 20, height=height - 12)

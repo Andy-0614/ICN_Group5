@@ -70,7 +70,15 @@
   .key { height: clamp(56px, 10dvh, 76px); border: none; border-radius: 12px; background: var(--key); color: var(--text); font-size: 28px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
   .key.send { background: var(--accent); color: var(--box-text); }
 
-  .lobby { align-items: center; justify-content: flex-start; padding-top: 16dvh; }
+  .lobby { align-items: center; justify-content: flex-start; padding-top: 10dvh; }
+  .name-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .lobby-board { width: 100%; max-width: 340px; margin-top: 20px; }
+  .lobby-board .board-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; text-align: center; }
+  .lobby-board table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lobby-board td { padding: 5px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .lobby-board td:nth-child(2) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .lobby-board td:nth-child(n+3) { color: var(--muted); text-align: right; font-size: 13px; }
+  .lobby-board tr.me td:nth-child(-n+2) { color: var(--player); font-weight: 700; }
   .title { font-size: 64px; font-weight: 700; }
   .lobby .server { color: var(--muted); font-size: 14px; margin-top: 12px; }
   .start { margin-top: 24px; width: 240px; height: 72px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; }
@@ -131,10 +139,15 @@
       <input class="name-input" id="name" maxlength="__NAME_MAX__" placeholder="取個名字（選填）" autocomplete="off" spellcheck="false">
       <button class="name-save" data-save-name>儲存</button>
     </div>
+    <div class="name-hint" id="name-hint">取名後才會記錄排行</div>
     <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
       <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text">進入遊戲</span>
     </button>
     <div class="notice" data-label="notice"></div>
+    <div class="lobby-board" id="lobby-board">
+      <div class="board-title">累積排行</div>
+      <table><tbody id="board-rows"></tbody></table>
+    </div>
   </div>
 
   <div id="note-view" class="view hidden">
@@ -357,12 +370,33 @@
       state.on ? "加入戰局" : state.ready ? "已準備" : state.entered ? "準備好？" : "進入遊戲";
   }
 
+  // 大廳的累積排行 自己的名字會標出來
+  function renderBoard() {
+    const rows = state.leaderboard || [];
+    const me = (state.name || "").toLowerCase();
+    document.getElementById("name-hint").style.visibility = state.name ? "hidden" : "visible";
+    document.getElementById("lobby-board").style.display = rows.length ? "block" : "none";
+    document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
+      const tr = document.createElement("tr");
+      tr.classList.toggle("me", row.name.toLowerCase() === me);
+      const cells = [row.place + ".", row.name, "猜對 " + row.solved + " 場",
+                     row.solved ? "平均 " + row.average : "", row.best ? "最佳 " + row.best : ""];
+      for (const value of cells) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      }
+      return tr;
+    }));
+  }
+
   function render() {
     document.querySelectorAll("[data-label]").forEach((el) => (el.textContent = state.labels[el.dataset.label] || ""));
     document.querySelectorAll(".boxes").forEach(renderBoxes);
     renderMarks();
     renderHistory();
     renderStartButton();
+    renderBoard();
     renderConfirm();
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);

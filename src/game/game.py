@@ -3,6 +3,7 @@ import time
 from collections.abc import Callable
 
 from game.names import NAME_MAX, name_error
+from game.leaderboard import LOBBY_ROWS, Leaderboard
 from game.rank import Rank
 from game.rules import DIGITS, check, gen_ans, is_result
 from game.time_limit import WARNING_SECONDS
@@ -21,6 +22,7 @@ class Game:
         self.clock = clock
         # time_limit 是下一局的秒數 0 代表不限時 本局開始時才複製到 round_limit
         self.time_limit = time_limit
+        self.board = Leaderboard()
         self.round_limit = 0.0
         self.deadline = 0.0
         self.warned = False
@@ -45,7 +47,8 @@ class Game:
         if digest in self.user:
             return None
         self.user[digest] = 0
-        return [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby()]
+        return [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby(),
+                self.board_event(digest)]
 
     # 使用者離開
     def leave(self, digest: str) -> list[Event]:
@@ -203,7 +206,17 @@ class Game:
     def _end_round(self, kind: str) -> list[Event]:
         self.on = False
         self.deadline = 0.0
-        return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total})]
+        self.board.record_round(self.rank.all())
+        return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total}),
+                self.board_event()]
+
+    # 大廳顯示的累積排行 只送前幾名
+    def board_event(self, to: str = ALL) -> Event:
+        return Event(to, "leaderboard", {"rows": self.board.rows(LOBBY_ROWS)})
+
+    def clear_board(self) -> list[Event]:
+        self.board.clear()
+        return [self.board_event()]
 
     # 斷線保留位置 在大廳會取消進入與準備 免得擋住別人開局 遊戲中的位置原封不動
     def suspend(self, digest: str) -> list[Event]:

@@ -55,6 +55,9 @@ class Rank:
         if digest in self.records:
             self.records[digest].left = True
 
+    def all(self) -> list[PlayerRecord]:
+        return list(self.records.values())
+
     def rows(self) -> list[dict]:
         records = sorted(self.records.values(), key=lambda r: (r.order == 0, r.order, r.number))
         return [{"number": r.number, "name": r.name, "guesses": r.guesses, "order": r.order, "status": r.status}

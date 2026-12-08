@@ -84,7 +84,8 @@ def monitor():
     actions = MonitorActions(snapshot=lambda: {"target": ""}, set_target=lambda _: None,
                              end_round=lambda: calls.append("end") or True,
                              kick=lambda player: calls.append(player) or True,
-                             set_time_limit=lambda minutes: calls.append(minutes) or True)
+                             set_time_limit=lambda minutes: calls.append(minutes) or True,
+                             clear_leaderboard=lambda: calls.append("clear") or True)
     app = Flask(__name__)
     register_monitor(app, "page", lambda message: message, TOKEN, actions, lambda _: "")
     return app.test_client(), calls
@@ -130,3 +131,11 @@ def test_monitor_time_limit_route(monitor):
     assert client.post("/monitor/time_limit", json={"minutes": "15"}).get_json() == {"ok": True}
     assert client.post("/monitor/time_limit", json={"minutes": "-2"}).get_json() == {"ok": False}
     assert calls == [15]
+
+
+def test_monitor_clear_leaderboard_route(monitor):
+    client, calls = monitor
+    assert client.post("/monitor/leaderboard/clear").status_code == 403
+    client.set_cookie(COOKIE, TOKEN)
+    assert client.post("/monitor/leaderboard/clear").get_json() == {"ok": True}
+    assert calls == ["clear"]

@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parent.parent.parent / "config.json"
+STATS = CONFIG.with_name("stats.json")
 DEFAULTS = {
     "len": 4,
     "guess_delay": 3,
@@ -39,6 +40,14 @@ def save_json(data: dict, file: Path = CONFIG) -> None:
         except PermissionError:
             time.sleep(REPLACE_WAIT_SECONDS)
     os.replace(temp, file)
+
+
+def load_stats() -> dict:
+    return read_file(STATS)
+
+
+def save_stats(data: dict) -> None:
+    save_json(data, STATS)
 
 
 def update_json(changes: dict, file: Path = CONFIG) -> None:

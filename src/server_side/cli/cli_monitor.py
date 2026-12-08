@@ -9,7 +9,8 @@ if TYPE_CHECKING:
     from server_side.game_server import GameServer
 
 END_COMMAND = "end"
-HELP = (f"commands: {END_COMMAND} (twice) force-end the round | "
+CLEAR_COMMAND = "clear"
+HELP = (f"commands: {END_COMMAND} (twice) force-end the round | {CLEAR_COMMAND} (twice) clear the leaderboard | "
         f"{TIME_COMMAND} MINUTES time limit for next round (0 = none, max {MAX_MINUTES}) | help")
 
 
@@ -33,6 +34,12 @@ def handle(server: "GameServer", guard: ConfirmGuard, command: str) -> None:
         minutes = parse_minutes(argument)
         if minutes is None or not server.set_time_limit(minutes):
             terminal_log.info("server", HELP)
+        return
+    if command == CLEAR_COMMAND:
+        if guard.confirm(CLEAR_COMMAND):
+            server.clear_leaderboard()
+        else:
+            terminal_log.info("server", f"type {CLEAR_COMMAND} again within {CONFIRM_SECONDS} s to clear the leaderboard")
         return
     if command != END_COMMAND:
         terminal_log.info("server", HELP)
