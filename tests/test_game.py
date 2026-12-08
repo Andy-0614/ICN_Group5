@@ -302,3 +302,43 @@ def test_names_show_up_in_rank_win_and_players():
     names = {row["number"]: row["name"] for row in game.rank.rows()}
     assert names == {1: "Andy", 2: "", 3: "Cat"}
     assert [p["name"] for p in game.players()] == ["Andy", "", "Cat"]
+
+
+def test_dropping_in_the_lobby_cancels_ready_and_may_start_the_round():
+    game = new_game(players=("a", "b", "c"))
+    for p in ("a", "b", "c"):
+        game.enter(p)
+    game.start("a")
+    game.start("b")
+    events = game.suspend("c")
+    assert "start" in kinds(events) and game.on
+    assert "c" not in game.playing and game.players()[2]["status"] == "offline"
+
+
+def test_dropping_mid_round_keeps_the_seat():
+    game = new_game()
+    start_round(game)
+    game.guess("a", "5678")
+    assert game.suspend("a")[:0] == [] and "a" in game.playing
+    assert game.suspend("a") == []
+    resumed = game.restore("a")[0]
+    assert resumed.kind == "resumed" and resumed.to == "a"
+    assert resumed.info["number"] == 1 and resumed.info["on"] and not resumed.info["won"]
+    assert game.restore("a") == []
+
+
+def test_round_that_ended_while_offline_is_not_restored():
+    game = new_game()
+    start_round(game)
+    game.suspend("a")
+    game.guess("b", ANS)
+    assert game.on
+    game.force_end()
+    assert game.restore("a")[0].info["number"] == 0
+
+
+def test_leaving_clears_the_offline_mark():
+    game = new_game()
+    game.suspend("a")
+    game.leave("a")
+    assert "a" not in game.offline and game.restore("a") == []

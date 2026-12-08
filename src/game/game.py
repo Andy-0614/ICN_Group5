@@ -22,6 +22,7 @@ class Game:
         self.make_ans = make_ans
         self.user: dict[str, int] = {}
         self.names: dict[str, str] = {}
+        self.offline: set[str] = set()
         self.entered: set[str] = set()
         self.ready: set[str] = set()
         self.playing: set[str] = set()
@@ -44,6 +45,7 @@ class Game:
     def leave(self, digest: str) -> list[Event]:
         self.user.pop(digest, None)
         self.names.pop(digest, None)
+        self.offline.discard(digest)
         self.entered.discard(digest)
         self.ready.discard(digest)
         self.playing.discard(digest)
@@ -173,6 +175,31 @@ class Game:
         self.on = False
         return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total})]
 
+    # 斷線保留位置 在大廳會取消進入與準備 免得擋住別人開局 遊戲中的位置原封不動
+    def suspend(self, digest: str) -> list[Event]:
+        if digest not in self.user or digest in self.offline:
+            return []
+        self.offline.add(digest)
+        if digest not in self.entered:
+            return []
+        self.entered.discard(digest)
+        self.ready.discard(digest)
+        return [self._lobby()] + self._start_if_all_ready()
+
+    def restore(self, digest: str) -> list[Event]:
+        if digest not in self.offline:
+            return []
+        self.offline.discard(digest)
+        return [Event(digest, "resumed", self._seat(digest)), self._lobby()]
+
+    # 重新連線時給 client 的完整狀態
+    def _seat(self, digest: str) -> dict:
+        in_round = self.on and (digest in self.playing or self.rank.has_won(digest))
+        return {"number": self.user[digest] if in_round else 0, "name": self.names.get(digest, ""), "on": self.on,
+                "length": self.length, "total": self.total, "winners": self.winners, "first": self.first,
+                "first_name": self.first_name, "won": in_round and self.rank.has_won(digest),
+                "entered": digest in self.entered, "ready": digest in self.ready}
+
     # 改名 參加這一場的人要等本場結束 空字串代表清除名字
     def rename(self, digest: str, name: str) -> list[Event]:
         if self.on and self.rank.has(digest):
@@ -192,6 +219,8 @@ class Game:
                  "status": self._player_status(digest)} for digest, number in self.user.items()]
 
     def _player_status(self, digest: str) -> str:
+        if digest in self.offline:
+            return "offline"
         if self.on and digest in self.playing:
             return "playing"
         if self.on and self.rank.has_won(digest):

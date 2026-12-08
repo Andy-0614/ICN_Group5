@@ -61,6 +61,7 @@
   .quit.armed { color: var(--error); }
   .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
   .confirm-hint.armed { display: inline; }
+  .lobby-top { position: absolute; top: 16px; right: 10px; display: flex; align-items: center; }
 
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
   .key.send { grid-column: span 2; }
@@ -117,6 +118,10 @@
   </div>
 
   <div id="lobby-view" class="view lobby hidden">
+    <div class="lobby-top">
+      <span class="confirm-hint" data-confirm="q">再按一次離開</span>
+      <button class="icon-btn quit" data-cmd="q" title="離開 server">__ICON_x__</button>
+    </div>
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>
@@ -466,7 +471,8 @@
   }
   function syncName(data) {
     const saved = localStorage.getItem(NAME_KEY);
-    if (!state.online && data.state.online && saved) post("/send", { text: NAME_COMMAND + " " + saved });
+    // 重新整理時位置與名字都還在 只有名字不同才補送
+    if (!state.online && data.state.online && saved && data.state.name !== saved) post("/send", { text: NAME_COMMAND + " " + saved });
     const named = data.state.notice_kind === "named" && data.state.notice_id !== state.notice_id;
     if (named) data.state.name ? localStorage.setItem(NAME_KEY, data.state.name) : localStorage.removeItem(NAME_KEY);
     const input = document.getElementById("name");
@@ -497,7 +503,6 @@
       setTimeout(poll, 300);
     }
   }
-  window.addEventListener("pagehide", () => navigator.sendBeacon("/leave"));
   render();
   poll();
 </script>

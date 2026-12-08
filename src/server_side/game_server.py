@@ -4,6 +4,7 @@ from collections.abc import Callable
 from env.config_file import load_json, update_json
 from game.game import Game
 from game.names import parse_name_command
+from game.reconnect import parse_resume_command
 from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
 from interface.types import ALL, Addr, Channel, Event
@@ -22,6 +23,11 @@ class GameServer:
         self.lock = threading.RLock()
         self.target = ""
         self.local_ip = ""
+        self.grace = float(self.config["reconnect_grace"])
+        self.tokens: dict[str, str] = {}
+        self.timers: dict[str, threading.Timer] = {}
+        self.leaving: set[str] = set()
+        self.replaced: set[Channel] = set()
 
     def snapshot(self) -> dict:
         with self.lock:
@@ -48,9 +54,13 @@ class GameServer:
     # 踢出玩家 先送出通知再關掉連線 關線後 detach 會讓他離開遊戲 他可以馬上重新連線
     def kick(self, digest: str) -> bool:
         with self.lock:
+            if digest in self.game.offline and digest in self.timers:
+                self._expire_now(digest)
+                return True
             channel = self.out.channel(digest)
             if channel is None:
                 return False
+            self.leaving.add(digest)
             self.out.send(digest, "kicked")
             outbox = self.out.remove(digest)
         outbox.flush()
@@ -86,6 +96,7 @@ class GameServer:
         cmd = text.strip()
         if cmd.lower() == "q":
             with self.lock:
+                self.leaving.add(digest)
                 self.out.send(digest, "bye")
             return False
         name = parse_name_command(cmd)
@@ -101,7 +112,8 @@ class GameServer:
             self.run(self.game.guess, digest, cmd)
         return True
 
-    def attach(self, channel: Channel, addr: Addr) -> str | None:
+    # resumable 的連線會拿到重連 token 網頁玩家靠 cookie 認人 不需要 token
+    def attach(self, channel: Channel, addr: Addr, resumable: bool = False) -> str | None:
         terminal_log.info("server", f"{addr[0]}:{addr[1]} > {self.addr[0]}:{self.addr[1]} connected")
         digest = gen_id()
         with self.lock:
@@ -110,28 +122,112 @@ class GameServer:
                 terminal_log.info("server", f"{addr[0]}:{addr[1]} duplicate within 1 second, ignored")
                 send_event(channel, self.addr, addr, "duplicate", {})
                 return None
+            events[0].info["grace"] = self.grace
+            if resumable:
+                token = gen_id()
+                self.tokens[token] = digest
+                events[0].info["token"] = token
             self.out.add(digest, channel, addr)
             self.deliver(events)
         return digest
 
-    def detach(self, digest: str, addr: Addr) -> None:
+    # 連線結束 主動離開或被踢就馬上離開 意外斷線則保留位置 grace 秒
+    def detach(self, digest: str, addr: Addr, keep_seat: bool = False, channel: Channel | None = None) -> None:
         with self.lock:
+            if channel is not None and channel in self.replaced:
+                self.replaced.discard(channel)
+                return
             outbox = self.out.remove(digest)
+            keep = keep_seat and self.grace > 0 and digest in self.game.user and digest not in self.leaving
+            self.leaving.discard(digest)
         if outbox is not None:
             outbox.flush()
+        if not keep:
+            with self.lock:
+                self._forget(digest)
+                self.run(self.game.leave, digest)
+            terminal_log.info("server", f"{addr[0]}:{addr[1]} disconnected")
+            return
+        with self.lock:
+            self.run(self.game.suspend, digest)
+            timer = threading.Timer(self.grace, lambda: self._expire(digest, timer))
+            timer.daemon = True
+            self.timers[digest] = timer
+            timer.start()
+        terminal_log.info("server", f"{addr[0]}:{addr[1]} disconnected, seat kept for {self.grace:g} s")
+
+    def _expire(self, digest: str, timer: threading.Timer) -> None:
+        with self.lock:
+            if self.timers.get(digest) is timer:
+                self._expire_now(digest)
+
+    def _expire_now(self, digest: str) -> None:
+        timer = self.timers.pop(digest, None)
+        if timer is not None:
+            timer.cancel()
+        self._forget(digest)
         self.run(self.game.leave, digest)
-        terminal_log.info("server", f"{addr[0]}:{addr[1]} disconnected")
+        terminal_log.info("server", "a disconnected player did not come back in time")
+
+    def _forget(self, digest: str) -> None:
+        for token in [token for token, owner in self.tokens.items() if owner == digest]:
+            del self.tokens[token]
+
+    # 用重連 token 接回原本的位置 成功時這條連線改用舊的 digest 失敗就當新玩家
+    def resume(self, digest: str, token: str) -> str:
+        with self.lock:
+            old = self.tokens.get(token)
+            if old is None or old == digest or old not in self.game.user:
+                self.out.send(digest, "resume_failed")
+                return digest
+            if old not in self.game.offline:
+                self._take_over(old)
+            self.out.rebind(digest, old)
+            timer = self.timers.pop(old, None)
+            if timer is not None:
+                timer.cancel()
+            self._forget(digest)
+            self.run(self.game.leave, digest)
+            events = self.game.restore(old)
+            events[0].info["token"] = token
+            self.deliver(events)
+        terminal_log.info("server", "a disconnected player came back")
+        return old
+
+    # 舊連線 server 還沒發現已經斷了 關掉它並標記 讓它結束時不會把位置清掉
+    def _take_over(self, old: str) -> None:
+        stale = self.out.remove(old)
+        if stale is not None:
+            self.replaced.add(stale.conn)
+            stale.conn.close()
+        self.run(self.game.suspend, old)
+
+    # web 玩家停止輪詢時由 WebPlayers 呼叫 位置一樣保留
+    def suspend(self, digest: str) -> None:
+        self.run(self.game.suspend, digest)
+
+    def restore(self, digest: str) -> None:
+        self.run(self.game.restore, digest)
 
     # 處理使用者功能
     def on_connect(self, conn: MySocket, addr: Addr) -> None:
         with conn:
-            digest = self.attach(conn, addr)
+            digest = self.attach(conn, addr, resumable=True)
             if digest is None:
                 return
+            seat = [digest]
+
+            def handle(text: str) -> bool:
+                token = parse_resume_command(text)
+                if token is not None:
+                    seat[0] = self.resume(seat[0], token)
+                    return True
+                return self.on_message(seat[0], addr, text)
+
             try:
-                recv_loop(conn, lambda text: self.on_message(digest, addr, text))
+                recv_loop(conn, handle)
             finally:
-                self.detach(digest, addr)
+                self.detach(seat[0], addr, keep_seat=True, channel=conn)
 
     def serve(self, show: Callable[["GameServer"], None]) -> None:
         with winsock(), MySocket() as srv:

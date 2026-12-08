@@ -45,6 +45,9 @@ class NetSender:
         outbox = self.conns.get(digest)
         return None if outbox is None else outbox.conn
 
+    def rebind(self, digest: str, new_digest: str) -> None:
+        self.conns[new_digest] = self.conns.pop(digest)
+
     def remove(self, digest: str) -> Outbox | None:
         outbox = self.conns.pop(digest, None)
         if outbox is not None:

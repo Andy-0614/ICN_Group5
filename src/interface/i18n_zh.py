@@ -14,6 +14,10 @@ TEXT = {
     "bad_target":  "連線目標格式要像\n127.0.0.1:2026 或 https://xxx.ngrok-free.app",
     "connect_error": "連不上 {target}",
     "disconnected": "與 server 的連線中斷",
+    "reconnecting": "連線中斷，正在重新連線\n位置會保留 {seconds} 秒",
+    "reconnected": "已重新連線",
+    "resumed":     "已重新連線\n回到原本的位置",
+    "resume_failed": "原本的位置已經不在了\n以新玩家身分加入",
     "duplicate":   "1 秒內重複連線\n請稍後再試",
     "busy":        "遊戲進行中\n按「加入戰局」直接加入這場",
     "start":       "遊戲開始！你是 {number} 號玩家\n共 {total} 人 請猜 {length} 位不重複數字",
@@ -60,6 +64,7 @@ PLAYER_STATUS = {
     "playing": "猜題中",
     "won": "已猜對",
     "forfeit": "已退出",
+    "offline": "斷線中",
 }
 
 

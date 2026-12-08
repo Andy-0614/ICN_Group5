@@ -48,6 +48,11 @@ class ClientState:
             self.entered = True
         elif kind == "named":
             self.name = str(info["name"])
+        elif kind == "resumed":
+            self.resume(info)
+        elif kind == "resume_failed":
+            self.number, self.won, self.entered, self.ready = 0, False, False, False
+            self.history = []
         elif kind == "forfeit":
             self.number = 0
         elif kind in ("ready", "unready"):
@@ -85,6 +90,18 @@ class ClientState:
             self.on, self.entered, self.ready, self.number = False, False, False, 0
             self.entered_count = self.ready_count = 0
             self.winners = int(info["winners"])
+
+    # 重新連線後用 server 給的狀態接回來 不在這一場的話清掉舊紀錄
+    def resume(self, info: dict) -> None:
+        self.number = int(info["number"])
+        self.name = str(info["name"])
+        self.on, self.won = bool(info["on"]), bool(info["won"])
+        self.entered, self.ready = bool(info["entered"]), bool(info["ready"])
+        self.length, self.total = int(info["length"]), int(info["total"])
+        self.winners, self.first, self.first_name = int(info["winners"]), int(info["first"]), str(info["first_name"])
+        self.connected, self.closed = True, False
+        if not self.number:
+            self.history = []
 
     @property
     def playing(self) -> bool:
