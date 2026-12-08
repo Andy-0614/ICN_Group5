@@ -71,23 +71,27 @@ class Game:
         self.ready.add(digest)
         return [Event(digest, "ready"), self._lobby()] + self._start_if_all_ready()
 
+    # 已進入遊戲的人都準備好就開局 沒進入的人留在大廳旁觀
     def _start_if_all_ready(self) -> list[Event]:
-        if self.on or not self.user or self.ready != set(self.user):
+        if self.on or not self.entered or self.ready != self.entered:
             return []
-        for number, d in enumerate(self.user, start=1):
+        players = [d for d in self.user if d in self.entered]
+        for d in self.user:
+            self.user[d] = 0
+        for number, d in enumerate(players, start=1):
             self.user[d] = number
         self.entered.clear()
         self.ready.clear()
         self.last_guess.clear()
-        self.playing = set(self.user)
+        self.playing = set(players)
         self.on = True
         self.ans = self.make_ans(self.length)
         self.winners = 0
         self.first = 0
-        self.total = len(self.user)
-        self.rank.reset(self.user)
-        return [Event(d, "start", {"number": n, "total": self.total, "length": self.length})
-                for d, n in self.user.items()]
+        self.total = len(players)
+        self.rank.reset({d: self.user[d] for d in players})
+        return [Event(d, "start", {"number": self.user[d], "total": self.total, "length": self.length})
+                for d in players] + [self._lobby()]
 
     def guess(self, digest: str, val: str) -> list[Event]:
         if not self.on:
@@ -122,7 +126,8 @@ class Game:
         return 0 if last is None else self.guess_delay - (self.clock() - last)
 
     def _lobby(self) -> Event:
-        return Event(ALL, "lobby", {"entered": len(self.entered), "ready": len(self.ready), "connected": len(self.user)})
+        return Event(ALL, "lobby", {"entered": len(self.entered), "ready": len(self.ready), "connected": len(self.user),
+                                    "on": self.on})
 
     def _check_round_end(self) -> list[Event]:
         if self.on and not self.playing:

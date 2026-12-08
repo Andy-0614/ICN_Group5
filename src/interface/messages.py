@@ -4,11 +4,11 @@ EN, ZH = "en", "zh"
 
 TEXT = {
     "welcome":     "connected\npress j to enter the next round",
-    "lobby":       "entered {entered}/{connected}  ready {ready}/{connected}",
-    "entered":     "you entered the game\nthe round starts when everyone presses s",
-    "ready":       "you are ready\nwaiting for others, press s again to cancel",
+    "lobby":       "entered {entered}/{connected}  ready {ready}/{entered}",
+    "entered":     "you entered the game\npress s when you are ready",
+    "ready":       "you are ready\nthe round starts when everyone who entered is ready\npress s again to cancel",
     "unready":     "ready cancelled",
-    "not_entered": "enter the game first (j)\nthen press s to start",
+    "not_entered": "enter the game first (j)\nthen press s when you are ready",
     "forfeit":     "you left this round\nenter the next round after it ends",
     "not_playing": "you are not playing this round",
     "bye":         "you left",

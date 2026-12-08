@@ -2,11 +2,11 @@ from interface.messages import fill
 
 TEXT = {
     "welcome":     "已連線\n按下進入遊戲 加入下一場",
-    "lobby":       "已進入 {entered}/{connected} 人  已準備 {ready}/{connected} 人",
-    "entered":     "你已進入遊戲\n所有人都按下開始 遊戲才會開始",
-    "ready":       "你已準備\n等待其他人按下開始 再按一次可以取消",
+    "lobby":       "已進入 {entered}/{connected} 人  已準備 {ready}/{entered} 人",
+    "entered":     "你已進入遊戲\n準備好了就按「準備好？」",
+    "ready":       "你已準備\n已進入的人都準備好就開始 再按一次可以取消",
     "unready":     "已取消準備",
-    "not_entered": "要先進入遊戲\n才能開始",
+    "not_entered": "要先進入遊戲\n才能準備",
     "forfeit":     "你已退出這一場\n等本場結束後 可以進入下一場",
     "not_playing": "你現在沒有在這一場遊戲中",
     "bye":         "你已離開",

@@ -31,6 +31,7 @@ class ClientState:
             self.entered_count = int(info["entered"])
             self.ready_count = int(info.get("ready", 0))
             self.connected_count = int(info["connected"])
+            self.on = bool(info.get("on", self.on))
             return
         self.notice_kind, self.notice_info = kind, info
         self.notice_id += 1

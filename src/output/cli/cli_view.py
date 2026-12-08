@@ -31,7 +31,7 @@ class CliView:
         if lobby == self.seen_lobby or state.on:
             return
         self.seen_lobby = lobby
-        terminal_log.show(f"  entered {lobby[0]}/{lobby[2]}  ready {lobby[1]}/{lobby[2]}")
+        terminal_log.show(f"  entered {lobby[0]}/{lobby[2]}  ready {lobby[1]}/{lobby[0]}")
 
     def show_history_row(self, item: dict) -> None:
         terminal_log.show(f"  #{item['n']:<3} {item['guess']}  {item['result']}")

@@ -65,6 +65,7 @@ def test_round_starts_only_when_everyone_is_ready():
 def test_pressing_start_again_cancels_ready():
     game = new_game()
     game.enter("a")
+    game.enter("b")
     game.start("a")
     assert kinds(game.start("a"), to="a") == ["unready"]
     assert "a" not in game.ready
@@ -142,9 +143,41 @@ def test_leave_during_round_ends_it():
 def test_leave_in_lobby_starts_round_if_rest_ready():
     game = new_game()
     game.enter("a")
+    game.enter("b")
     game.start("a")
     assert "start" in kinds(game.leave("b"))
     assert game.on
+
+
+def test_round_does_not_wait_for_players_who_did_not_enter():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game, players=("a", "b"))
+    assert game.on and game.total == 2
+    assert game.playing == {"a", "b"}
+    assert kinds(game.guess("c", ANS)) == ["not_joined"]
+
+
+def test_start_goes_only_to_entered_players_and_lobby_tells_everyone():
+    game = new_game(players=("a", "b", "c"))
+    game.enter("a")
+    events = game.start("a")
+    assert [e.to for e in events if e.kind == "start"] == ["a"]
+    lobby = [e for e in events if e.kind == "lobby"][-1]
+    assert lobby.to == ALL and lobby.info["on"] is True
+
+
+def test_nobody_entered_means_no_round():
+    game = new_game()
+    assert game.leave("b") and not game.on
+
+
+def test_numbers_restart_each_round_for_the_new_players():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game, players=("a", "b"))
+    game.guess("a", ANS)
+    game.guess("b", ANS)
+    start_round(game, players=("c",))
+    assert game.user == {"a": 0, "b": 0, "c": 1}
 
 
 def test_rank_counts_only_valid_guesses():

@@ -95,9 +95,9 @@ class AppWindow:
         if state.on:
             self._lobby_button(LOBBY_TOP, theme.BOX_DISABLED, theme.MUTED, "", "遊戲進行中", "")
         elif state.ready:
-            self._lobby_button(LOBBY_TOP, theme.PANEL, theme.WARN, "", "取消準備", "cmd:s")
+            self._lobby_button(LOBBY_TOP, theme.PANEL, theme.MAYBE, "", "已準備", "cmd:s")
         elif state.entered:
-            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "開始遊戲", "cmd:s")
+            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "準備好？", "cmd:s")
         else:
             self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,

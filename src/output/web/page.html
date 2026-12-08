@@ -71,12 +71,12 @@
   .start:disabled { background: var(--box-disabled); color: var(--muted); cursor: default; }
   .start .icon { display: block; line-height: 0; }
   .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
-  .start:disabled .icon, .start.cancel .icon { display: none; }
+  .start:disabled .icon, .start.done .icon { display: none; }
   .lobby-btn { height: 64px; margin-top: 28px; }
   .lobby-btn .icon-play, .lobby-btn.ready .icon-enter { display: none; }
   .lobby-btn.ready .icon-play { display: block; }
   .lobby-btn.ready { background: var(--accent); }
-  .lobby-btn.cancel { background: var(--panel); color: var(--warn); }
+  .lobby-btn.done { background: var(--panel); color: var(--maybe); }
   .lobby-count { color: var(--text); font-size: 16px; margin-top: 20px; }
   .lobby .server { margin-top: 8px; }
   .lobby .notice { margin-top: 12px; }
@@ -311,9 +311,9 @@
     button.disabled = state.on;
     button.dataset.cmd = state.entered ? "s" : "j";
     button.classList.toggle("ready", state.entered && !state.ready);
-    button.classList.toggle("cancel", state.ready);
+    button.classList.toggle("done", state.ready);
     document.getElementById("lobby-text").textContent =
-      state.on ? "遊戲進行中" : state.ready ? "取消準備" : state.entered ? "開始遊戲" : "進入遊戲";
+      state.on ? "遊戲進行中" : state.ready ? "已準備" : state.entered ? "準備好？" : "進入遊戲";
   }
 
   function render() {
