@@ -1,6 +1,7 @@
 import threading
 
 from client_side.client_session import ClientSession
+from game.names import NAME_COMMAND
 from input.app.app_input import AppInput
 from output import terminal_log
 from output.app.app_window import AppWindow
@@ -27,7 +28,8 @@ def run() -> None:
                     on_submit=lambda text: in_background(session.send, text),
                     on_connect=lambda: in_background(session.connect, window.target_text()),
                     on_exit=close,
-                    on_change=redraw)
+                    on_change=redraw,
+                    on_rename=lambda: in_background(session.send, f"{NAME_COMMAND} {window.name_text()}"))
 
     def poll_session() -> None:
         nonlocal seen_version, seen_round

@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 from env.config_file import load_json, update_json
 from game.game import Game
+from game.names import parse_name_command
 from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
 from interface.types import ALL, Addr, Channel, Event
@@ -87,7 +88,10 @@ class GameServer:
             with self.lock:
                 self.out.send(digest, "bye")
             return False
-        if cmd.lower() == "j":
+        name = parse_name_command(cmd)
+        if name is not None:
+            self.run(self.game.rename, digest, name)
+        elif cmd.lower() == "j":
             self.run(self.game.enter, digest)
         elif cmd.lower() == "s":
             self.run(self.game.start, digest)

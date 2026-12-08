@@ -28,6 +28,14 @@ def remember_target(target: str) -> None:
     update_json({"last_target": target})
 
 
+def saved_name() -> str:
+    return str(load_json().get("name") or "")
+
+
+def remember_name(name: str) -> None:
+    update_json({"name": name})
+
+
 class ClientConnection:
     def __init__(self, server: Addr,
                  on_log: Callable[[str], None] = lambda _: None,

@@ -2,6 +2,7 @@ import math
 import time
 from collections.abc import Callable
 
+from game.names import NAME_MAX, name_error
 from game.rank import Rank
 from game.rules import DIGITS, check, gen_ans, is_result
 from interface.types import ALL, Event
@@ -20,6 +21,7 @@ class Game:
         self.last_guess: dict[str, float] = {}
         self.make_ans = make_ans
         self.user: dict[str, int] = {}
+        self.names: dict[str, str] = {}
         self.entered: set[str] = set()
         self.ready: set[str] = set()
         self.playing: set[str] = set()
@@ -27,6 +29,7 @@ class Game:
         self.ans = ""
         self.winners = 0
         self.first = 0
+        self.first_name = ""
         self.total = 0
         self.rank = Rank()
 
@@ -40,6 +43,7 @@ class Game:
     # 使用者離開
     def leave(self, digest: str) -> list[Event]:
         self.user.pop(digest, None)
+        self.names.pop(digest, None)
         self.entered.discard(digest)
         self.ready.discard(digest)
         self.playing.discard(digest)
@@ -72,10 +76,10 @@ class Game:
         else:
             self.total += 1
             self.user[digest] = self.total
-            self.rank.add(digest, self.total)
+            self.rank.add(digest, self.total, self.names.get(digest, ""))
         self.playing.add(digest)
         info = {"number": self.user[digest], "total": self.total, "length": self.length,
-                "winners": self.winners, "first": self.first, "rejoin": rejoin}
+                "winners": self.winners, "first": self.first, "first_name": self.first_name, "rejoin": rejoin}
         return [Event(ALL, "player_joined", {"number": self.user[digest], "total": self.total}),
                 Event(digest, "joined", info)]
 
@@ -107,8 +111,9 @@ class Game:
         self.ans = self.make_ans(self.length)
         self.winners = 0
         self.first = 0
+        self.first_name = ""
         self.total = len(players)
-        self.rank.reset({d: self.user[d] for d in players})
+        self.rank.reset({d: self.user[d] for d in players}, self.names)
         return [Event(d, "start", {"number": self.user[d], "total": self.total, "length": self.length})
                 for d in players] + [self._lobby()]
 
@@ -133,10 +138,12 @@ class Game:
             self.playing.discard(digest)
             self.winners += 1
             self.rank.mark_won(digest, self.winners)
-            self.first = self.first or self.user[digest]
+            if not self.first:
+                self.first, self.first_name = self.user[digest], self.names.get(digest, "")
             events.append(Event(digest, "win"))
-            events.append(Event(ALL, "someone_won", {"number": self.user[digest], "winners": self.winners,
-                                                     "first": self.first, "total": self.total}))
+            events.append(Event(ALL, "someone_won", {"number": self.user[digest], "name": self.names.get(digest, ""),
+                                                     "winners": self.winners, "first": self.first,
+                                                     "first_name": self.first_name, "total": self.total}))
             events += self._check_round_end()
         return events
 
@@ -166,10 +173,23 @@ class Game:
         self.on = False
         return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total})]
 
+    # 改名 參加這一場的人要等本場結束 空字串代表清除名字
+    def rename(self, digest: str, name: str) -> list[Event]:
+        if self.on and self.rank.has(digest):
+            return [Event(digest, "name_locked")]
+        error = name_error(name, [other for d, other in self.names.items() if d != digest])
+        if error:
+            return [Event(digest, error, {"name": name, "max": NAME_MAX})]
+        if name:
+            self.names[digest] = name
+        else:
+            self.names.pop(digest, None)
+        return [Event(digest, "named", {"name": name})]
+
     # 給監控頁的連線玩家清單 依連線順序
     def players(self) -> list[dict]:
-        return [{"id": digest, "number": number, "status": self._player_status(digest)}
-                for digest, number in self.user.items()]
+        return [{"id": digest, "number": number, "name": self.names.get(digest, ""),
+                 "status": self._player_status(digest)} for digest, number in self.user.items()]
 
     def _player_status(self, digest: str) -> str:
         if self.on and digest in self.playing:

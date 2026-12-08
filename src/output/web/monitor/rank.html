@@ -8,7 +8,7 @@
 </style>
 <section class="rank">
   <table>
-    <thead><tr><th>答對順序</th><th>玩家編號</th><th>猜了幾次</th><th>狀態</th></tr></thead>
+    <thead><tr><th>答對順序</th><th>玩家</th><th>猜了幾次</th><th>狀態</th></tr></thead>
     <tbody id="rank-rows"></tbody>
   </table>
   <div class="empty" id="rank-empty">還沒有開始過遊戲</div>
@@ -20,7 +20,8 @@
     const row = document.createElement("tr");
     if (player.order) row.className = "won";
     else if (player.status === "left") row.className = "left";
-    for (const value of [player.order || "—", player.number + " 號", player.guesses, STATUS[player.status]]) {
+    const who = player.name ? player.name + "（" + player.number + " 號）" : player.number + " 號";
+    for (const value of [player.order || "—", who, player.guesses, STATUS[player.status]]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);

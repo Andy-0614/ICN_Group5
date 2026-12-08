@@ -4,6 +4,7 @@ from dataclasses import dataclass
 @dataclass
 class PlayerRecord:
     number: int
+    name: str = ""
     guesses: int = 0
     order: int = 0
     left: bool = False
@@ -22,8 +23,10 @@ class Rank:
     def __init__(self) -> None:
         self.records: dict[str, PlayerRecord] = {}
 
-    def reset(self, user: dict[str, int]) -> None:
-        self.records = {digest: PlayerRecord(number=number) for digest, number in user.items()}
+    def reset(self, user: dict[str, int], names: dict[str, str] | None = None) -> None:
+        names = names or {}
+        self.records = {digest: PlayerRecord(number=number, name=names.get(digest, ""))
+                        for digest, number in user.items()}
 
     def has(self, digest: str) -> bool:
         return digest in self.records
@@ -31,8 +34,8 @@ class Rank:
     def has_won(self, digest: str) -> bool:
         return digest in self.records and self.records[digest].order > 0
 
-    def add(self, digest: str, number: int) -> None:
-        self.records[digest] = PlayerRecord(number=number)
+    def add(self, digest: str, number: int, name: str = "") -> None:
+        self.records[digest] = PlayerRecord(number=number, name=name)
 
     def rejoin(self, digest: str) -> int:
         record = self.records[digest]
@@ -54,4 +57,5 @@ class Rank:
 
     def rows(self) -> list[dict]:
         records = sorted(self.records.values(), key=lambda r: (r.order == 0, r.order, r.number))
-        return [{"number": r.number, "guesses": r.guesses, "order": r.order, "status": r.status} for r in records]
+        return [{"number": r.number, "name": r.name, "guesses": r.guesses, "order": r.order, "status": r.status}
+                for r in records]

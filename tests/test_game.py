@@ -262,3 +262,43 @@ def test_players_lists_everyone_with_status():
     game.forfeit("b")
     statuses = {p["id"]: p["status"] for p in game.players()}
     assert statuses == {"a": "won", "b": "forfeit", "c": "playing", "d": "lobby"}
+
+
+def test_rename_and_duplicate_name():
+    game = new_game()
+    assert [(e.kind, e.info) for e in game.rename("a", "Andy")] == [("named", {"name": "Andy"})]
+    assert kinds(game.rename("b", "andy")) == ["name_taken"]
+    assert kinds(game.rename("a", "ANDY")) == ["named"]
+
+
+def test_clearing_and_leaving_free_the_name():
+    game = new_game()
+    game.rename("a", "Andy")
+    game.rename("a", "")
+    assert kinds(game.rename("b", "Andy")) == ["named"]
+    game.leave("b")
+    assert kinds(game.rename("a", "Andy")) == ["named"]
+
+
+def test_players_in_this_round_cannot_rename_but_spectators_can():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game)
+    assert kinds(game.rename("a", "Andy")) == ["name_locked"]
+    game.forfeit("b")
+    assert kinds(game.rename("b", "Bob")) == ["name_locked"]
+    assert kinds(game.rename("c", "Cat")) == ["named"]
+    game.force_end()
+    assert kinds(game.rename("a", "Andy")) == ["named"]
+
+
+def test_names_show_up_in_rank_win_and_players():
+    game = new_game(players=("a", "b", "c"))
+    game.rename("a", "Andy")
+    game.rename("c", "Cat")
+    start_round(game)
+    game.enter("c")
+    won = next(e for e in game.guess("a", ANS) if e.kind == "someone_won")
+    assert won.info["name"] == "Andy" and won.info["first_name"] == "Andy"
+    names = {row["number"]: row["name"] for row in game.rank.rows()}
+    assert names == {1: "Andy", 2: "", 3: "Cat"}
+    assert [p["name"] for p in game.players()] == ["Andy", "", "Cat"]

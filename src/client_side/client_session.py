@@ -1,9 +1,10 @@
 import threading
 from collections.abc import Callable
 
-from client_side.client_connection import last_target, remember_target
+from client_side.client_connection import last_target, remember_name, remember_target, saved_name
 from client_side.connect_target import Connection, open_connection
 from game.client_state import ClientState
+from game.names import NAME_COMMAND
 
 
 class ClientSession:
@@ -40,6 +41,9 @@ class ClientSession:
             return False
         self.default_target = target
         remember_target(target)
+        name = saved_name()
+        if name:
+            connection.send(f"{NAME_COMMAND} {name}")
         return True
 
     def send(self, text: str) -> bool:
@@ -59,6 +63,8 @@ class ClientSession:
             self.state.apply(kind, info)
             self.version += 1
             self.on_change(self.state)
+        if kind == "named":
+            remember_name(str(info["name"]))
 
     def _on_closed(self, connection: Connection) -> None:
         with self.lock:

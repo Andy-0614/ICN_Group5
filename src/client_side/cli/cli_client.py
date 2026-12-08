@@ -34,7 +34,7 @@ def run() -> None:
     session = ClientSession(on_log=terminal_log.show, on_change=view.show)
     if not connect_with_prompt(session):
         return
-    terminal_log.info("client", "j enter | s ready (again to cancel) | digits guess | x x leave round | q q quit")
+    terminal_log.info("client", "j enter | s ready (again to cancel) | n NAME rename | digits guess | x x leave round | q q quit")
     try:
         read_lines(confirmed_sender(session))
     finally:

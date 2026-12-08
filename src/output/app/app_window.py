@@ -20,7 +20,8 @@ LOBBY_BUTTON = (240, 64)
 HEADER_Y, PLAYER_SIZE = 28, 18
 CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
 CONFIRM_GAP = 8
-LOBBY_TOP = 276
+LOBBY_TOP = 340
+NAME_ROW = (70, 280, 220, 72, 40)
 
 
 class AppWindow:
@@ -42,9 +43,16 @@ class AppWindow:
                                      insertbackground=theme.TEXT, relief="flat", justify="center")
         self.target_entry.insert(0, default_target)
         self.target_entry.bind("<Return>", lambda _: self.on_action("connect"))
+        self.name_entry = tk.Entry(self.root, font=(theme.FONT_FAMILY, 14), bg=theme.PANEL, fg=theme.TEXT,
+                                   insertbackground=theme.TEXT, relief="flat", justify="center")
+        self.name_entry.bind("<Return>", lambda _: self.on_action("name"))
 
     def target_text(self) -> str:
         return self.target_entry.get()
+
+    def name_text(self) -> str:
+        self.root.focus_set()
+        return self.name_entry.get()
 
     def every(self, ms: int, task: Callable[[], None]) -> None:
         def tick() -> None:
@@ -99,6 +107,7 @@ class AppWindow:
         self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
         self.paint.text(WIDTH / 2, 206, labels["server"], 14, theme.MUTED)
         self.paint.text(WIDTH / 2, 240, labels["lobby"], 16, theme.TEXT)
+        self._draw_name_row(state.name)
         if state.on:
             self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "加入戰局", "cmd:j")
         elif state.ready:
@@ -109,6 +118,22 @@ class AppWindow:
             self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
                         anchor="n", max_width=WIDTH - 2 * PAD)
+
+    # 大廳的名字欄 正在輸入時不覆蓋 其他時候顯示目前的名字
+    def _draw_name_row(self, name: str) -> None:
+        left, top, entry_w, button_w, height = NAME_ROW
+        self.paint.text(WIDTH / 2, top - 12, "名字（選填 最多 12 字）", 12, theme.MUTED)
+        self.paint.rect(left, top, entry_w, height, theme.PANEL)
+        self.canvas.create_window(left + entry_w / 2, top + height / 2, window=self.name_entry,
+                                  width=entry_w - 20, height=height - 12)
+        if self.root.focus_get() is not self.name_entry and self.name_entry.get() != name:
+            self.name_entry.delete(0, "end")
+            self.name_entry.insert(0, name)
+        tag = self.paint.new_tag()
+        button_left = left + entry_w + 8
+        self.paint.rect(button_left, top, button_w, height, theme.BOX, tag)
+        self.paint.text(button_left + button_w / 2, top + height / 2, "儲存", 15, theme.BOX_TEXT, bold=True, tag=tag)
+        self.paint.bind(tag, "name")
 
     def _lobby_button(self, top: int, fill: str, ink: str, icon: str, text: str, action: str) -> None:
         tag = self.paint.new_tag()

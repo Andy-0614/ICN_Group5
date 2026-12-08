@@ -25,12 +25,19 @@ TEXT = {
     "result":      "{guess} {result}",
     "too_fast":    "猜太快了\n還要等 {wait} 秒才能再猜",
     "win":         "恭喜猜中！",
-    "someone_won": "{number} 號玩家猜對了！\n目前 {winners}/{total} 人猜對 還沒猜對的可以繼續猜",
+    "someone_won": "{player} 猜對了！\n目前 {winners}/{total} 人猜對 還沒猜對的可以繼續猜",
     "round_end":   "本場結束 共 {winners}/{total} 人猜對 答案是 {ans}\n按下進入遊戲 加入下一場",
     "round_stopped": "主辦方結束了這場 答案是 {ans}\n共 {winners}/{total} 人猜對 按下進入遊戲 加入下一場",
     "kicked":      "你已被主辦方請出\n可以重新連線",
     "confirm_x":   "{seconds} 秒內再輸入一次 x 才會退出這場",
     "confirm_q":   "{seconds} 秒內再輸入一次 q 才會離線",
+    "named":       "你的名字是 {name}",
+    "name_cleared": "已清除名字",
+    "name_taken":  "此名稱已被使用",
+    "name_too_long": "名字最多 {max} 個字",
+    "name_invalid": "名字不能包含控制字元",
+    "name_reserved": "這個名字跟玩家編號太像了 請換一個",
+    "name_locked": "這場進行中不能改名\n本場結束後再改",
 }
 
 RESULT = {

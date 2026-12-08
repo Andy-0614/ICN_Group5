@@ -84,6 +84,9 @@
   .lobby .server { margin-top: 8px; }
   .lobby .notice { margin-top: 12px; }
   .connect-label { color: var(--muted); font-size: 14px; margin-top: 28px; }
+  .name-row { display: flex; gap: 8px; margin-top: 16px; width: min(300px, 100%); }
+  .name-input { flex: 1; min-width: 0; font: 16px var(--font); text-align: center; padding: 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
+  .name-save { font: 700 15px var(--font); padding: 0 16px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); cursor: pointer; }
   .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
   @media (hover: hover) {
     .key:hover, .icon-btn:hover, .mark:hover, .start:not(:disabled):hover { filter: brightness(0.95); }
@@ -117,6 +120,10 @@
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>
+    <div class="name-row">
+      <input class="name-input" id="name" maxlength="__NAME_MAX__" placeholder="取個名字（選填）" autocomplete="off" spellcheck="false">
+      <button class="name-save" data-save-name>儲存</button>
+    </div>
     <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
       <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text">進入遊戲</span>
     </button>
@@ -422,12 +429,17 @@
     if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
+    if ("saveName" in target.dataset) return saveName();
     if ("submit" in target.dataset) return submit();
   }
 
   document.addEventListener("keydown", (event) => {
     if (event.target.id === "target") {
       if (event.key === "Enter") connect();
+      return;
+    }
+    if (event.target.id === "name") {
+      if (event.key === "Enter") saveName();
       return;
     }
     if (!state.playing) return;
@@ -444,11 +456,29 @@
     }
   });
 
+  // 名字記在瀏覽器裡 每次連上 server 都自動送出 改名成功才更新
+  const NAME_KEY = "1a2b-name";
+  const NAME_COMMAND = "__NAME_COMMAND__";
+  function saveName() {
+    const input = document.getElementById("name");
+    send(NAME_COMMAND + " " + input.value.trim());
+    input.blur();
+  }
+  function syncName(data) {
+    const saved = localStorage.getItem(NAME_KEY);
+    if (!state.online && data.state.online && saved) post("/send", { text: NAME_COMMAND + " " + saved });
+    const named = data.state.notice_kind === "named" && data.state.notice_id !== state.notice_id;
+    if (named) data.state.name ? localStorage.setItem(NAME_KEY, data.state.name) : localStorage.removeItem(NAME_KEY);
+    const input = document.getElementById("name");
+    if (document.activeElement !== input) input.value = data.state.name || "";
+  }
+
   function applyState(data) {
     if (data.state.round !== state.round || data.state.length !== marks.length) {
       typed = "";
       marks = newMarks(data.state.length);
     }
+    syncName(data);
     const targetInput = document.getElementById("target");
     if (!targetInput.value) targetInput.value = data.default_target;
     state = { ...data.state, labels: data.labels };

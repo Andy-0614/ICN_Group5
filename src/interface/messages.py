@@ -1,3 +1,4 @@
+from game.names import player_label
 from interface.types import Event
 
 EN, ZH = "en", "zh"
@@ -27,16 +28,27 @@ TEXT = {
     "result":      "{guess} {result}",
     "too_fast":    "too fast\nwait {wait} s before guessing again",
     "win":         "you got it!",
-    "someone_won": "player {number} got it!\n{winners}/{total} done, the rest can keep guessing",
+    "someone_won": "{player} got it!\n{winners}/{total} done, the rest can keep guessing",
     "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress j to enter the next round",
     "round_stopped": "the host ended this round, answer {ans}\n{winners}/{total} got it, press j to enter the next round",
     "kicked":      "you were removed by the host\nyou can connect again",
     "confirm_x":   "type x again within {seconds} s to leave this round",
     "confirm_q":   "type q again within {seconds} s to disconnect",
+    "named":       "your name is now {name}",
+    "name_cleared": "your name was cleared",
+    "name_taken":  "this name is already taken",
+    "name_too_long": "a name can have at most {max} characters",
+    "name_invalid": "a name cannot contain control characters",
+    "name_reserved": "this looks like a player number, pick another name",
+    "name_locked": "you cannot change your name during this round\ntry again after it ends",
 }
 
 
 def render_kind(kind: str, info: dict, lang: str = EN) -> str:
+    if "number" in info:
+        info = info | {"player": player_label(int(info["number"]), str(info.get("name", "")), lang == ZH)}
+    if kind == "named" and not info.get("name"):
+        kind = "name_cleared"
     if lang == ZH:
         from interface.i18n_zh import translate
         return translate(kind, info)

@@ -10,6 +10,8 @@ class ClientState:
     total: int = 0
     winners: int = 0
     first: int = 0
+    first_name: str = ""
+    name: str = ""
     length: int = 4
     round: int = 0
     on: bool = False
@@ -44,6 +46,8 @@ class ClientState:
             self.length = int(info.get("length", self.length))
         elif kind == "entered":
             self.entered = True
+        elif kind == "named":
+            self.name = str(info["name"])
         elif kind == "forfeit":
             self.number = 0
         elif kind in ("ready", "unready"):
@@ -54,7 +58,7 @@ class ClientState:
             self.length = int(info["length"])
             self.on, self.won, self.entered, self.ready = True, False, False, False
             self.round += 1
-            self.winners, self.first = 0, 0
+            self.winners, self.first, self.first_name = 0, 0, ""
             self.history = []
         elif kind == "joined":
             self.number = int(info["number"])
@@ -62,6 +66,7 @@ class ClientState:
             self.length = int(info["length"])
             self.winners = int(info["winners"])
             self.first = int(info["first"])
+            self.first_name = str(info.get("first_name", ""))
             self.on, self.won, self.entered, self.ready = True, False, False, False
             if not info.get("rejoin"):
                 self.round += 1
@@ -74,6 +79,7 @@ class ClientState:
         elif kind == "someone_won":
             self.winners = int(info["winners"])
             self.first = int(info["first"])
+            self.first_name = str(info.get("first_name", ""))
             self.total = int(info["total"])
         elif kind in ("round_end", "round_stopped"):
             self.on, self.entered, self.ready, self.number = False, False, False, 0

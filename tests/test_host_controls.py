@@ -113,3 +113,11 @@ def test_terminal_end_needs_to_be_typed_twice(server):
     assert server.game.on
     cli_monitor.handle(server, guard, "end")
     assert not server.game.on
+
+
+def test_rename_over_the_wire_and_duplicate_rejected(server):
+    a, b = players(server, 2)
+    a.send("n Andy")
+    b.send("n andy")
+    assert wait_for(lambda: a.state.name == "Andy")
+    assert wait_for(lambda: b.state.notice_kind == "name_taken") and b.state.name == ""
