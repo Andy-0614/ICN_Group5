@@ -308,12 +308,12 @@
 
   function renderStartButton() {
     const button = document.getElementById("lobby-btn");
-    button.disabled = state.on;
-    button.dataset.cmd = state.entered ? "s" : "j";
-    button.classList.toggle("ready", state.entered && !state.ready);
-    button.classList.toggle("done", state.ready);
+    const waiting = !state.on && state.entered;
+    button.dataset.cmd = waiting ? "s" : "j";
+    button.classList.toggle("ready", waiting && !state.ready);
+    button.classList.toggle("done", waiting && state.ready);
     document.getElementById("lobby-text").textContent =
-      state.on ? "遊戲進行中" : state.ready ? "已準備" : state.entered ? "準備好？" : "進入遊戲";
+      state.on ? "加入戰局" : state.ready ? "已準備" : state.entered ? "準備好？" : "進入遊戲";
   }
 
   function render() {

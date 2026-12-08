@@ -22,6 +22,20 @@ class Rank:
     def reset(self, user: dict[str, int]) -> None:
         self.records = {digest: PlayerRecord(number=number) for digest, number in user.items()}
 
+    def has(self, digest: str) -> bool:
+        return digest in self.records
+
+    def has_won(self, digest: str) -> bool:
+        return digest in self.records and self.records[digest].order > 0
+
+    def add(self, digest: str, number: int) -> None:
+        self.records[digest] = PlayerRecord(number=number)
+
+    def rejoin(self, digest: str) -> int:
+        record = self.records[digest]
+        record.left = False
+        return record.number
+
     def add_guess(self, digest: str) -> None:
         self.records[digest].guesses += 1
 

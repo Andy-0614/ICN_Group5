@@ -71,10 +71,60 @@ def test_pressing_start_again_cancels_ready():
     assert "a" not in game.ready
 
 
-def test_enter_during_round_is_busy():
+def test_ready_during_round_is_busy():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game)
+    assert kinds(game.start("c")) == ["busy"]
+
+
+def test_enter_during_round_joins_it_right_away():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game)
+    events = game.enter("c")
+    assert [(e.to, e.kind) for e in events] == [(ALL, "player_joined"), ("c", "joined")]
+    joined = events[-1].info
+    assert joined["number"] == 3 and joined["total"] == 3 and joined["rejoin"] is False
+    assert "c" in game.playing and game.total == 3
+    assert game.guess("c", "1253")[0].kind == "result"
+
+
+def test_late_joiner_keeps_the_round_going():
+    game = new_game(players=("a", "b", "c"))
+    start_round(game)
+    game.enter("c")
+    game.guess("a", ANS)
+    assert "round_end" not in kinds(game.guess("b", ANS))
+    events = game.guess("c", ANS)
+    end = next(e for e in events if e.kind == "round_end")
+    assert end.info["winners"] == 3 and end.info["total"] == 3
+
+
+def test_forfeit_then_rejoin_keeps_number_and_guesses():
     game = new_game()
     start_round(game)
-    assert kinds(game.enter("a")) == ["busy"]
+    game.guess("b", "5678")
+    number = game.user["b"]
+    game.forfeit("b")
+    events = game.enter("b")
+    joined = events[-1]
+    assert joined.kind == "joined" and joined.info["rejoin"] is True
+    assert game.user["b"] == number and game.total == 2
+    row = next(r for r in game.rank.rows() if r["number"] == number)
+    assert row["guesses"] == 1 and row["status"] == "playing"
+
+
+def test_winner_cannot_rejoin_the_same_round():
+    game = new_game()
+    start_round(game)
+    game.guess("a", ANS)
+    assert kinds(game.enter("a")) == ["already_won"]
+
+
+def test_enter_while_playing_is_a_no_op():
+    game = new_game()
+    start_round(game)
+    assert kinds(game.enter("a")) == ["already_playing"]
+    assert game.total == 2
 
 
 def test_guess_before_start():

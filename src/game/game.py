@@ -56,9 +56,28 @@ class Game:
 
     def enter(self, digest: str) -> list[Event]:
         if self.on:
-            return [Event(digest, "busy")]
+            return self._join_running_round(digest)
         self.entered.add(digest)
         return [Event(digest, "entered"), self._lobby()]
+
+    # 遊戲進行中按進入遊戲就直接加入這場 退出過的人回來時號碼與猜測次數接續
+    def _join_running_round(self, digest: str) -> list[Event]:
+        if digest in self.playing:
+            return [Event(digest, "already_playing")]
+        if self.rank.has_won(digest):
+            return [Event(digest, "already_won")]
+        rejoin = self.rank.has(digest)
+        if rejoin:
+            self.user[digest] = self.rank.rejoin(digest)
+        else:
+            self.total += 1
+            self.user[digest] = self.total
+            self.rank.add(digest, self.total)
+        self.playing.add(digest)
+        info = {"number": self.user[digest], "total": self.total, "length": self.length,
+                "winners": self.winners, "first": self.first, "rejoin": rejoin}
+        return [Event(ALL, "player_joined", {"number": self.user[digest], "total": self.total}),
+                Event(digest, "joined", info)]
 
     def start(self, digest: str) -> list[Event]:
         if self.on:

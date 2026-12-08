@@ -23,7 +23,7 @@ class CliView:
             text = render_kind(state.notice_kind, state.notice_info)
             terminal_log.show("  " + text.replace("\n", "\n  "))
         self.seen_rows = len(state.history)
-        if state.notice_kind in ("start", "someone_won") and state.number:
+        if state.notice_kind in ("start", "joined", "someone_won") and state.number:
             self.show_status(state)
 
     def show_lobby(self, state: ClientState) -> None:

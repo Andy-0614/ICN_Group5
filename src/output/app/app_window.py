@@ -93,7 +93,7 @@ class AppWindow:
         self.paint.text(WIDTH / 2, 206, labels["server"], 14, theme.MUTED)
         self.paint.text(WIDTH / 2, 240, labels["lobby"], 16, theme.TEXT)
         if state.on:
-            self._lobby_button(LOBBY_TOP, theme.BOX_DISABLED, theme.MUTED, "", "遊戲進行中", "")
+            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "加入戰局", "cmd:j")
         elif state.ready:
             self._lobby_button(LOBBY_TOP, theme.PANEL, theme.MAYBE, "", "已準備", "cmd:s")
         elif state.entered:

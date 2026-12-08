@@ -33,6 +33,9 @@ class ClientState:
             self.connected_count = int(info["connected"])
             self.on = bool(info.get("on", self.on))
             return
+        if kind == "player_joined":
+            self.total = int(info["total"])
+            return
         self.notice_kind, self.notice_info = kind, info
         self.notice_id += 1
         if kind == "welcome":
@@ -53,6 +56,16 @@ class ClientState:
             self.round += 1
             self.winners, self.first = 0, 0
             self.history = []
+        elif kind == "joined":
+            self.number = int(info["number"])
+            self.total = int(info["total"])
+            self.length = int(info["length"])
+            self.winners = int(info["winners"])
+            self.first = int(info["first"])
+            self.on, self.won, self.entered, self.ready = True, False, False, False
+            if not info.get("rejoin"):
+                self.round += 1
+                self.history = []
         elif kind == "result":
             if is_result(str(info.get("result", ""))):
                 self.history.insert(0, {"n": len(self.history) + 1, "guess": info["guess"], "result": info["result"]})
