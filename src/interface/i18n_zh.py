@@ -27,6 +27,10 @@ TEXT = {
     "win":         "恭喜猜中！",
     "someone_won": "{number} 號玩家猜對了！\n目前 {winners}/{total} 人猜對 還沒猜對的可以繼續猜",
     "round_end":   "本場結束 共 {winners}/{total} 人猜對 答案是 {ans}\n按下進入遊戲 加入下一場",
+    "round_stopped": "主辦方結束了這場 答案是 {ans}\n共 {winners}/{total} 人猜對 按下進入遊戲 加入下一場",
+    "kicked":      "你已被主辦方請出\n可以重新連線",
+    "confirm_x":   "{seconds} 秒內再輸入一次 x 才會退出這場",
+    "confirm_q":   "{seconds} 秒內再輸入一次 q 才會離線",
 }
 
 RESULT = {
@@ -39,6 +43,16 @@ STATUS = {
     "won": "已猜對",
     "left": "已離開",
     "playing": "猜題中",
+    "unfinished": "未猜完",
+}
+
+PLAYER_STATUS = {
+    "lobby": "大廳",
+    "entered": "已進入",
+    "ready": "已準備",
+    "playing": "猜題中",
+    "won": "已猜對",
+    "forfeit": "已退出",
 }
 
 

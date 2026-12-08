@@ -7,6 +7,8 @@ Addr = tuple[str, int]
 class Channel(Protocol):
     def send_message(self, text: str) -> None: ...
 
+    def close(self) -> None: ...
+
 ALL = "*"
 
 

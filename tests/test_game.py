@@ -238,3 +238,27 @@ def test_rank_counts_only_valid_guesses():
     game.guess("a", ANS)
     row = next(r for r in game.rank.rows() if r["order"] == 1)
     assert row["guesses"] == 2
+
+
+def test_force_end_reveals_answer_and_marks_unfinished():
+    game = new_game()
+    start_round(game)
+    game.guess("a", ANS)
+    events = game.force_end()
+    assert [(e.to, e.kind) for e in events] == [(ALL, "round_stopped")]
+    assert events[0].info == {"winners": 1, "ans": ANS, "total": 2}
+    assert not game.on and not game.playing
+    assert [row["status"] for row in game.rank.rows()] == ["won", "unfinished"]
+
+
+def test_force_end_without_round_does_nothing():
+    assert new_game().force_end() == []
+
+
+def test_players_lists_everyone_with_status():
+    game = new_game(players=("a", "b", "c", "d"))
+    start_round(game, players=("a", "b", "c"))
+    game.guess("a", ANS)
+    game.forfeit("b")
+    statuses = {p["id"]: p["status"] for p in game.players()}
+    assert statuses == {"a": "won", "b": "forfeit", "c": "playing", "d": "lobby"}

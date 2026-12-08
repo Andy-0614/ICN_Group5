@@ -12,14 +12,14 @@ def run(server: "GameServer") -> None:
 
     def redraw() -> None:
         shown["data"] = server.snapshot()
-        shown["answer"] = keys.show_answer
-        window.render(shown["data"], keys.show_answer)
+        shown["view"] = keys.view()
+        window.render(shown["data"], *shown["view"])
 
     def refresh_if_changed() -> None:
-        if server.snapshot() != shown.get("data") or keys.show_answer != shown.get("answer"):
+        if server.snapshot() != shown.get("data") or keys.view() != shown.get("view"):
             redraw()
 
     window = MonitorWindow(on_action=lambda action: keys.on_action(action))
-    keys = MonitorInput(window.take_target, server.set_target, on_change=redraw)
+    keys = MonitorInput(window.take_target, server.set_target, server.force_end, server.kick, on_change=redraw)
     window.every(500, refresh_if_changed)
     window.run()

@@ -27,6 +27,27 @@
   function api(path, query = "") {
     return "/monitor/" + path + (query ? "?" + query : "");
   }
+
+  const CONFIRM_MS = __CONFIRM_MS__;
+  const armedUntil = {};
+  function isArmed(key) {
+    return (armedUntil[key] || 0) > Date.now();
+  }
+  function confirmTap(key, action) {
+    if (isArmed(key)) {
+      delete armedUntil[key];
+      action();
+    } else {
+      for (const other in armedUntil) delete armedUntil[other];
+      armedUntil[key] = Date.now() + CONFIRM_MS;
+      setTimeout(renderAll, CONFIRM_MS + 50);
+    }
+    renderAll();
+  }
+  async function postAction(path, body = {}) {
+    await fetch(api(path), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    poll();
+  }
 </script>
 </head>
 <body>
@@ -35,6 +56,7 @@
     <h1>1A2B Monitor</h1>
 __SECTION_stats__
 __SECTION_rank__
+__SECTION_players__
   </main>
 __SECTION_qr_panel__
 </div>

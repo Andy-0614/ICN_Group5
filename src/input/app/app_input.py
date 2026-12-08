@@ -4,13 +4,17 @@ from collections.abc import Callable
 
 from game.client_state import ClientState
 from game.note_marks import MarkTaps, new_marks
+from input.confirm_guard import CONFIRM_SECONDS, LEAVE_COMMANDS, ConfirmGuard
 from input.lobby_guard import LobbyGuard
 from game.rules import duplicate_positions
+
+MS_PER_SECOND, REDRAW_SLACK_MS = 1000, 50
 
 
 class AppInput:
     def __init__(self, root: tk.Tk, state: ClientState, on_submit: Callable[[str], None],
                  on_connect: Callable[[], None], on_exit: Callable[[], None], on_change: Callable[[], None]) -> None:
+        self.root = root
         self.state = state
         self.on_submit = on_submit
         self.on_connect = on_connect
@@ -21,6 +25,7 @@ class AppInput:
         self.marks = new_marks(state.length)
         self.taps = MarkTaps()
         self.guard = LobbyGuard()
+        self.confirm = ConfirmGuard()
         root.bind("<Key>", self.on_key)
         root.bind("<Tab>", self.toggle_view)
 
@@ -48,6 +53,8 @@ class AppInput:
             self.type_digit(value)
         elif name == "view":
             self.switch(value)
+        elif name == "cmd" and value in LEAVE_COMMANDS:
+            self.leave(value)
         elif name == "cmd" and self.guard.allow(value):
             self.command(value)
         elif name == "backspace":
@@ -84,6 +91,14 @@ class AppInput:
         if not duplicate_positions(self.typed):
             self.on_submit(self.typed)
         self.typed = ""
+        self.on_change()
+
+    # 離開要按兩次 第一次只會把按鈕變成確認狀態 時間到自動還原
+    def leave(self, command: str) -> None:
+        if self.confirm.confirm(command):
+            self.command(command)
+        else:
+            self.root.after(CONFIRM_SECONDS * MS_PER_SECOND + REDRAW_SLACK_MS, self.on_change)
         self.on_change()
 
     def command(self, text: str) -> None:

@@ -65,7 +65,7 @@ class ClientSession:
             if connection is not self.connection:
                 return
             self.state.closed = True
-            if not connection.quitting.is_set():
+            if not connection.quitting.is_set() and self.state.notice_kind != "kicked":
                 self.state.apply("disconnected", {})
             self.version += 1
             self.on_change(self.state)

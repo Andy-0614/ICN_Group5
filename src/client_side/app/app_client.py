@@ -16,7 +16,7 @@ def run() -> None:
 
     def redraw() -> None:
         with session.lock:
-            window.render(state, keys.typed, keys.view, keys.marks)
+            window.render(state, keys.typed, keys.view, keys.marks, keys.confirm.armed_keys())
 
     def close() -> None:
         session.close()

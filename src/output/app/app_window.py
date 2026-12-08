@@ -19,6 +19,7 @@ HISTORY_COLUMNS = (WIDTH / 2 - 80, WIDTH / 2 + 80)
 LOBBY_BUTTON = (240, 64)
 HEADER_Y, PLAYER_SIZE = 28, 18
 CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
+CONFIRM_GAP = 8
 LOBBY_TOP = 276
 
 
@@ -62,7 +63,8 @@ class AppWindow:
             self.root.after_cancel(self._after)
         self.root.destroy()
 
-    def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]]) -> None:
+    def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]],
+               armed: frozenset[str] = frozenset()) -> None:
         self.canvas.delete("all")
         labels = header_labels(state)
         if not state.online:
@@ -73,8 +75,13 @@ class AppWindow:
             self._draw_keypad_view(state, labels, typed)
         else:
             self._draw_note_view(state, labels, typed, marks)
-        action = "cmd:x" if state.playing else "cmd:q" if state.online else "exit"
-        self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, theme.TEXT, action)
+        command = "x" if state.playing else "q" if state.online else ""
+        action = f"cmd:{command}" if command else "exit"
+        color = theme.ERROR if command in armed else theme.TEXT
+        if command in armed:
+            self.paint.text(WIDTH - PAD - CLOSE_SIZE - CONFIRM_GAP, HEADER_Y, "再按一次離開", 14, theme.ERROR,
+                            anchor="e", bold=True)
+        self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, color, action)
 
     def _draw_connect(self, labels: dict[str, str]) -> None:
         self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)

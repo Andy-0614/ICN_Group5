@@ -31,8 +31,31 @@ class GameServer:
                 "total": self.game.total,
                 "connected": len(self.game.user),
                 "rank": self.game.rank.rows(),
+                "players": self.game.players(),
                 "target": self.target,
             }
+
+    # 主辦方強制結束本局 沒有進行中的局就回傳 False
+    def force_end(self) -> bool:
+        with self.lock:
+            if not self.game.on:
+                return False
+            self.run(self.game.force_end)
+        terminal_log.info("server", "round ended by host")
+        return True
+
+    # 踢出玩家 先送出通知再關掉連線 關線後 detach 會讓他離開遊戲 他可以馬上重新連線
+    def kick(self, digest: str) -> bool:
+        with self.lock:
+            channel = self.out.channel(digest)
+            if channel is None:
+                return False
+            self.out.send(digest, "kicked")
+            outbox = self.out.remove(digest)
+        outbox.flush()
+        channel.close()
+        terminal_log.info("server", "player kicked by host")
+        return True
 
     def set_target(self, target: str) -> None:
         with self.lock:

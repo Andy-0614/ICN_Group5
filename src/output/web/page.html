@@ -58,6 +58,9 @@
   .icon-btn svg, .key svg, .start svg { width: 28px; height: 28px; display: block; }
   .quit { font-size: 18px; padding: 4px; }
   .quit svg { width: var(--x-size); height: var(--x-size); }
+  .quit.armed { color: var(--error); }
+  .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
+  .confirm-hint.armed { display: inline; }
 
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
   .key.send { grid-column: span 2; }
@@ -124,6 +127,7 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
+        <span class="confirm-hint" data-confirm="x">再按一次離開</span>
         <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
       </div>
       <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
@@ -146,6 +150,7 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
+        <span class="confirm-hint" data-confirm="x">再按一次離開</span>
         <button class="icon-btn quit" data-cmd="x" title="退出這場 回到大廳">__ICON_x__</button>
       </div>
       <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
@@ -185,6 +190,28 @@
 
   function send(text) {
     if (state.online) post("/send", { text });
+  }
+
+  // 離開要按兩次 第一次只把按鈕變成確認狀態 時間到自動還原
+  const CONFIRM_MS = __CONFIRM_MS__;
+  let armedKey = "", armedUntil = 0;
+  function isArmed(key) {
+    return armedKey === key && performance.now() < armedUntil;
+  }
+  function confirmTap(key, action) {
+    if (isArmed(key)) {
+      armedKey = "";
+      action();
+    } else {
+      armedKey = key;
+      armedUntil = performance.now() + CONFIRM_MS;
+      setTimeout(render, CONFIRM_MS + 50);
+    }
+    render();
+  }
+  function renderConfirm() {
+    document.querySelectorAll("[data-confirm]").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.confirm)));
+    document.querySelectorAll(".quit").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.cmd)));
   }
 
   function duplicatePositions(digits) {
@@ -322,6 +349,7 @@
     renderMarks();
     renderHistory();
     renderStartButton();
+    renderConfirm();
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);
     for (const name of ["connect", "lobby", "note", "keypad"]) {
@@ -391,6 +419,7 @@
     if (target.dataset.digit) return type(target.dataset.digit);
     if (target.dataset.view) return switchView(target.dataset.view);
     if (target.id === "lobby-btn") return lobbyTap(target.dataset.cmd);
+    if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
     if ("submit" in target.dataset) return submit();

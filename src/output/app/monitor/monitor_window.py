@@ -2,12 +2,16 @@ import tkinter as tk
 from collections.abc import Callable
 
 from interface import theme
+from input.app.monitor_input import PLAYERS_TAB, RANK_TAB
+from output.app.monitor.controls import draw_end_button, draw_tabs
+from output.app.monitor.players_panel import draw_players
 from output.app.monitor.qr_panel import draw_qr_panel
 from output.app.monitor.rank_panel import draw_rank
 from output.app.monitor.stats_panel import draw_stats
 from output.app.painter import Painter, prepare_windows, set_window_icon
 
-WIDTH, HEIGHT = 980, 580
+WIDTH, HEIGHT = 980, 620
+TABS = ((RANK_TAB, "本局排名"), (PLAYERS_TAB, "連線玩家"))
 
 
 class MonitorWindow:
@@ -30,11 +34,16 @@ class MonitorWindow:
         self.target_entry.delete(0, "end")
         return text
 
-    def render(self, data: dict, show_answer: bool) -> None:
+    def render(self, data: dict, show_answer: bool, tab: str, armed: frozenset[str]) -> None:
         self.canvas.delete("all")
         self.paint.text(28, 40, "1A2B Monitor", 28, theme.TEXT, anchor="w", bold=True)
+        draw_end_button(self.paint, data["on"], "end" in armed)
         draw_stats(self.paint, data, show_answer)
-        draw_rank(self.paint, data)
+        draw_tabs(self.paint, TABS, tab)
+        if tab == PLAYERS_TAB:
+            draw_players(self.paint, data, armed)
+        else:
+            draw_rank(self.paint, data)
         draw_qr_panel(self.paint, data, self.target_entry)
 
     def every(self, ms: int, task: Callable[[], None]) -> None:

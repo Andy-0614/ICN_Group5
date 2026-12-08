@@ -150,6 +150,34 @@ class Game:
 
     def _check_round_end(self) -> list[Event]:
         if self.on and not self.playing:
-            self.on = False
-            return [Event(ALL, "round_end", {"winners": self.winners, "ans": self.ans, "total": self.total})]
+            return self._end_round("round_end")
         return []
+
+    # 主辦方強制結束 還在猜的人記成未猜完
+    def force_end(self) -> list[Event]:
+        if not self.on:
+            return []
+        for digest in self.playing:
+            self.rank.mark_unfinished(digest)
+        self.playing.clear()
+        return self._end_round("round_stopped")
+
+    def _end_round(self, kind: str) -> list[Event]:
+        self.on = False
+        return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total})]
+
+    # 給監控頁的連線玩家清單 依連線順序
+    def players(self) -> list[dict]:
+        return [{"id": digest, "number": number, "status": self._player_status(digest)}
+                for digest, number in self.user.items()]
+
+    def _player_status(self, digest: str) -> str:
+        if self.on and digest in self.playing:
+            return "playing"
+        if self.on and self.rank.has_won(digest):
+            return "won"
+        if self.on and self.rank.has(digest):
+            return "forfeit"
+        if digest in self.ready:
+            return "ready"
+        return "entered" if digest in self.entered else "lobby"

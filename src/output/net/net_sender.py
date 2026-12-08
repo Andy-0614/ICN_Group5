@@ -41,6 +41,10 @@ class NetSender:
     def add(self, digest: str, conn: Channel, addr: Addr) -> None:
         self.conns[digest] = Outbox(self.server, conn, addr)
 
+    def channel(self, digest: str) -> Channel | None:
+        outbox = self.conns.get(digest)
+        return None if outbox is None else outbox.conn
+
     def remove(self, digest: str) -> Outbox | None:
         outbox = self.conns.pop(digest, None)
         if outbox is not None:

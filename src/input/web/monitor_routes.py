@@ -1,5 +1,6 @@
 import secrets
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from flask import Flask, Response, abort, jsonify, redirect, request
 
@@ -9,9 +10,18 @@ UNAUTHORIZED, FORBIDDEN, SEE_OTHER = 401, 403, 303
 WRONG_TOKEN = "token 不對"
 
 
+@dataclass(frozen=True)
+class MonitorActions:
+    snapshot: Callable[[], dict]
+    set_target: Callable[[str], None]
+    end_round: Callable[[], bool]
+    kick: Callable[[str], bool]
+
+
 def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], token: str,
-                     snapshot: Callable[[], dict], set_target: Callable[[str], None],
-                     qr_svg: Callable[[str], str]) -> None:
+                     actions: MonitorActions, qr_svg: Callable[[str], str]) -> None:
+    snapshot, set_target = actions.snapshot, actions.set_target
+
     def signed_in() -> bool:
         return secrets.compare_digest(request.cookies.get(COOKIE, ""), token)
 
@@ -49,3 +59,12 @@ def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], to
         if value:
             set_target(value)
         return jsonify(target=snapshot()["target"])
+
+    @app.post("/monitor/end")
+    def monitor_end():
+        return jsonify(ok=actions.end_round())
+
+    @app.post("/monitor/kick")
+    def monitor_kick():
+        player = str((request.get_json(silent=True) or {}).get("id", ""))
+        return jsonify(ok=bool(player) and actions.kick(player))

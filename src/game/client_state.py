@@ -75,7 +75,7 @@ class ClientState:
             self.winners = int(info["winners"])
             self.first = int(info["first"])
             self.total = int(info["total"])
-        elif kind == "round_end":
+        elif kind in ("round_end", "round_stopped"):
             self.on, self.entered, self.ready, self.number = False, False, False, 0
             self.entered_count = self.ready_count = 0
             self.winners = int(info["winners"])

@@ -1,19 +1,38 @@
 from collections.abc import Callable
 
+from input.confirm_guard import ConfirmGuard
+
+RANK_TAB, PLAYERS_TAB = "rank", "players"
+
 
 class MonitorInput:
     def __init__(self, take_target: Callable[[], str], set_target: Callable[[str], None],
+                 end_round: Callable[[], bool], kick: Callable[[str], bool],
                  on_change: Callable[[], None]) -> None:
         self.take_target = take_target
         self.set_target = set_target
+        self.end_round = end_round
+        self.kick = kick
         self.on_change = on_change
         self.show_answer = False
+        self.tab = RANK_TAB
+        self.confirm = ConfirmGuard()
 
     def on_action(self, action: str) -> None:
+        name, _, value = action.partition(":")
         if action == "toggle_answer":
             self.show_answer = not self.show_answer
         elif action == "target":
             target = self.take_target()
             if target:
                 self.set_target(target)
+        elif name == "tab":
+            self.tab = value
+        elif name == "end" and self.confirm.confirm(action):
+            self.end_round()
+        elif name == "kick" and self.confirm.confirm(action):
+            self.kick(value)
         self.on_change()
+
+    def view(self) -> tuple:
+        return self.show_answer, self.tab, self.confirm.armed_keys()

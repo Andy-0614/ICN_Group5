@@ -5,6 +5,10 @@
   .stat .label { color: var(--muted); font-size: 12px; }
   .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
   .stat.answer { cursor: pointer; }
+  .actions { display: flex; justify-content: flex-end; margin: -10px 0 18px; }
+  .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
+  .danger.armed { background: var(--error); color: #ffffff; }
+  .danger:disabled { opacity: 0.45; cursor: default; }
 </style>
 <section class="stats">
   <div class="stat"><div class="label">狀態</div><div class="value" id="stat-status"></div></div>
@@ -12,8 +16,11 @@
   <div class="stat"><div class="label">猜對人數</div><div class="value" id="stat-winners"></div></div>
   <div class="stat answer" id="stat-answer-box" title="點一下顯示 / 隱藏"><div class="label">答案 點擊顯示</div><div class="value" id="stat-answer"></div></div>
 </section>
+<div class="actions"><button class="danger" id="end-round">強制結束本局</button></div>
 <script>
   let showAnswer = false;
+  const endButton = document.getElementById("end-round");
+  endButton.addEventListener("click", () => confirmTap("end", () => postAction("end")));
   document.getElementById("stat-answer-box").addEventListener("click", () => {
     showAnswer = !showAnswer;
     renderAll();
@@ -23,5 +30,9 @@
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";
+    const armed = data.on && isArmed("end");
+    endButton.disabled = !data.on;
+    endButton.classList.toggle("armed", armed);
+    endButton.textContent = armed ? "再按一次確認結束" : "強制結束本局";
   });
 </script>

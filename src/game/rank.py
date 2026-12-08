@@ -7,12 +7,15 @@ class PlayerRecord:
     guesses: int = 0
     order: int = 0
     left: bool = False
+    unfinished: bool = False
 
     @property
     def status(self) -> str:
         if self.order:
             return "won"
-        return "left" if self.left else "playing"
+        if self.left:
+            return "left"
+        return "unfinished" if self.unfinished else "playing"
 
 
 class Rank:
@@ -41,6 +44,9 @@ class Rank:
 
     def mark_won(self, digest: str, order: int) -> None:
         self.records[digest].order = order
+
+    def mark_unfinished(self, digest: str) -> None:
+        self.records[digest].unfinished = True
 
     def mark_left(self, digest: str) -> None:
         if digest in self.records:
