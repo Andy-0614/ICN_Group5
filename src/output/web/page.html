@@ -10,7 +10,7 @@
   :root {
     --bg: __BG__; --panel: __PANEL__; --line: __LINE__; --text: __TEXT__; --muted: __MUTED__;
     --box: __BOX__; --box-disabled: __BOX_DISABLED__; --box-text: __BOX_TEXT__; --key: __KEY__;
-    --player: __PLAYER__; --accent: __ACCENT__; --maybe: __MAYBE__; --excluded: __EXCLUDED__; --warn: __WARN__; --error: __ERROR__;
+    --shade: __SHADE__; --player: __PLAYER__; --accent: __ACCENT__; --maybe: __MAYBE__; --excluded: __EXCLUDED__; --warn: __WARN__; --error: __ERROR__;
     --cjk-lift: -0.06em;
     --x-size: __X_SIZE_EM__em;
     --font: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
@@ -65,6 +65,15 @@
   .confirm-hint.armed { display: inline; }
   .lang-btn { position: absolute; top: 18px; left: 16px; z-index: 1; border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
   .app.playing .lang-btn { display: none; }
+  .title-actions { display: flex; align-items: center; margin-left: auto; }
+  .title-actions .confirm-hint { margin-left: 0; }
+  .help svg { width: 24px; height: 24px; }
+  .rules { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; }
+  .rules-shade { position: absolute; inset: 0; border: none; background: var(--shade); cursor: default; }
+  .rules-panel { position: relative; width: min(86%, 340px); background: var(--bg); border-radius: 14px; padding: 24px 20px 20px; text-align: center; }
+  .rules-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; }
+  .rules-body { white-space: pre-line; line-height: 1.8; font-size: 15px; margin-bottom: 18px; }
+  .rules-close { width: 100%; height: 56px; border: none; border-radius: 12px; background: var(--accent); color: var(--box-text); font-size: 18px; font-weight: 700; cursor: pointer; }
   .lobby-top { position: absolute; top: 16px; right: 10px; display: flex; align-items: center; }
 
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
@@ -120,9 +129,20 @@
 </head>
 <body>
 <div class="app" id="app">
+  <div id="rules" class="rules hidden">
+    <button class="rules-shade" data-rules="close"></button>
+    <div class="rules-panel">
+      <div class="rules-title" data-i18n="rules_title"></div>
+      <div class="rules-body" id="rules-body"></div>
+      <button class="rules-close" data-rules="close" data-i18n="rules_close"></button>
+    </div>
+  </div>
   <button class="lang-btn" data-lang-toggle data-i18n="lang_toggle"></button>
 
   <div id="connect-view" class="view lobby">
+    <div class="lobby-top">
+      <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+    </div>
     <div class="title">1A2B</div>
     <div class="connect-label" data-i18n="connect_target"></div>
     <input class="target-input" id="target" autocomplete="off" spellcheck="false">
@@ -133,6 +153,7 @@
   <div id="lobby-view" class="view lobby hidden">
     <div class="lobby-top">
       <span class="confirm-hint" data-confirm="q" data-i18n="confirm_leave"></span>
+      <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
       <button class="icon-btn quit" data-cmd="q" data-i18n-title="leave_server">__ICON_x__</button>
     </div>
     <div class="title">1A2B</div>
@@ -157,8 +178,11 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
-        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
+        <div class="title-actions">
+          <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+          <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
+        </div>
       </div>
       <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
@@ -180,8 +204,11 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
-        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
+        <div class="title-actions">
+          <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+          <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
+        </div>
       </div>
       <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
@@ -228,6 +255,7 @@
   let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
   let typed = "";
   let view = "note";
+  let rulesOpen = false;
   let marks = newMarks(4);
 
   function newMarks(length) {
@@ -236,6 +264,11 @@
 
   function post(path, body) {
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+
+  function setRules(open) {
+    rulesOpen = open;
+    render();
   }
 
   function connect() {
@@ -428,6 +461,8 @@
     renderConfirm();
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);
+    document.getElementById("rules").classList.toggle("hidden", !rulesOpen);
+    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
     for (const name of ["connect", "lobby", "note", "keypad"]) {
       document.getElementById(name + "-view").classList.toggle("hidden", current !== name);
     }
@@ -448,7 +483,7 @@
     const dx = x - press.x;
     const dy = y - press.y;
     press = null;
-    if (state.playing && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+    if (state.playing && !rulesOpen && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       switchView(view === "note" ? "keypad" : "note");
       return true;
     }
@@ -490,6 +525,8 @@
 
   function activate(target) {
     if (target.disabled || !stillThere(target)) return;
+    if (target.dataset.rules) return setRules(target.dataset.rules === "open");
+    if (rulesOpen) return;
     if (target.classList.contains("boxes")) return backspace();
     if (target.dataset.mark) return tapMark(...target.dataset.mark.split(":").map(Number));
     if (target.dataset.digit) return type(target.dataset.digit);
@@ -504,6 +541,10 @@
   }
 
   document.addEventListener("keydown", (event) => {
+    if (rulesOpen) {
+      if (event.key === "Escape" || event.key === "Enter") setRules(false);
+      return;
+    }
     if (event.target.id === "target") {
       if (event.key === "Enter") connect();
       return;

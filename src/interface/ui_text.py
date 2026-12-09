@@ -6,6 +6,9 @@ from interface.messages import EN, ZH
 UI = {
     ZH: {
         "lang_toggle": "EN",
+        "rules_title": "遊戲規則",
+        "rules_body": "猜出 {length} 位不重複的數字\nA：數字對 位置也對\nB：數字對 但位置不對\n例如 答案 1234 猜 1243 是 2A2B\n猜到 {length}A0B 就贏了",
+        "rules_close": "知道了",
         # 玩家畫面
         "player_named_number": "{name} · {number} 號",
         "player_number": "{number} 號玩家",
@@ -101,6 +104,9 @@ UI = {
     },
     EN: {
         "lang_toggle": "中文",
+        "rules_title": "How to play",
+        "rules_body": "Guess {length} different digits\nA: right digit, right place\nB: right digit, wrong place\nExample: answer 1234, guess 1243 is 2A2B\nGet {length}A0B to win",
+        "rules_close": "Got it",
         "player_named_number": "{name} · #{number}",
         "player_number": "Player {number}",
         "player_none": "Player —",

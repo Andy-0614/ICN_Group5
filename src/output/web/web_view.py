@@ -17,10 +17,10 @@ from output.labels import header_labels
 
 
 TEMPLATE = Path(__file__).with_name("page.html")
-ICON_NAMES = ("x", "play", "log-in", "keyboard", "notebook-text", "send")
+ICON_NAMES = ("x", "play", "log-in", "keyboard", "notebook-text", "send", "circle-help")
 COLORS = {name: getattr(theme, name) for name in ("BG", "PANEL", "LINE", "TEXT", "MUTED", "BOX", "BOX_DISABLED",
                                                 "BOX_TEXT", "KEY", "PLAYER", "ACCENT", "MAYBE", "EXCLUDED", "WARN", "ERROR",
-                                                "OUTER")}
+                                                "OUTER", "SHADE")}
 MS_PER_SECOND = 1000
 
 

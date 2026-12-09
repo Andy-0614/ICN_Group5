@@ -23,6 +23,8 @@ LOBBY_BUTTON = (240, 64)
 HEADER_Y, PLAYER_SIZE = 28, 18
 CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
 CONFIRM_GAP = 8
+HELP_SIZE, HELP_GAP = 24, 14
+RULES_W, RULES_H, RULES_BUTTON_H = 340, 280, 56
 LOBBY_TOP = 340
 NAME_ROW = (70, 280, 220, 72, 40)
 BOARD_TOP, BOARD_ROW = 512, 26
@@ -79,7 +81,7 @@ class AppWindow:
         self.root.destroy()
 
     def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]],
-               armed: frozenset[str] = frozenset()) -> None:
+               armed: frozenset[str] = frozenset(), rules_open: bool = False) -> None:
         self.canvas.delete("all")
         labels = header_labels(state, self.lang)
         if not state.online:
@@ -93,12 +95,34 @@ class AppWindow:
         command = "x" if state.playing else "q" if state.online else ""
         action = f"cmd:{command}" if command else "exit"
         color = theme.ERROR if command in armed else theme.TEXT
+        help_x = WIDTH - PAD - CLOSE_SIZE - HELP_GAP - HELP_SIZE / 2
         if command in armed:
-            self.paint.text(WIDTH - PAD - CLOSE_SIZE - CONFIRM_GAP, HEADER_Y, ui("confirm_leave", self.lang), 14, theme.ERROR,
+            self.paint.text(help_x - HELP_SIZE / 2 - CONFIRM_GAP, HEADER_Y, ui("confirm_leave", self.lang), 14, theme.ERROR,
                             anchor="e", bold=True)
         self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, color, action)
+        self.paint.icon_button(help_x, HEADER_Y, "circle-help", HELP_SIZE, theme.TEXT, "rules:open")
         if not state.playing:
             self._lang_button()
+        if rules_open:
+            self._draw_rules(state)
+
+    # 說明 A 跟 B 的意思 點旁邊的暗處或按鈕關閉
+    def _draw_rules(self, state: ClientState) -> None:
+        shade = self.paint.new_tag()
+        self.paint.rect(0, 0, WIDTH, HEIGHT, theme.SHADE, shade, radius=0)
+        self.paint.bind(shade, "rules:close")
+        left, top = (WIDTH - RULES_W) / 2, (HEIGHT - RULES_H) / 2
+        self.paint.rect(left, top, RULES_W, RULES_H, theme.BG, self.paint.new_tag())
+        self.paint.text(WIDTH / 2, top + 40, ui("rules_title", self.lang), 18, theme.TEXT, bold=True)
+        body = ui("rules_body", self.lang, length=state.length)
+        self.paint.text(WIDTH / 2, top + 70, body, 15, theme.TEXT, anchor="n", max_width=RULES_W - 2 * PAD)
+        button_top = top + RULES_H - RULES_BUTTON_H - 20
+        button_width = RULES_W - 2 * PAD - 8
+        tag = self.paint.new_tag()
+        self.paint.rect((WIDTH - button_width) / 2, button_top, button_width, RULES_BUTTON_H, theme.ACCENT, tag)
+        self.paint.text(WIDTH / 2, button_top + RULES_BUTTON_H / 2, ui("rules_close", self.lang), 18, theme.BOX_TEXT,
+                        bold=True, tag=tag)
+        self.paint.bind(tag, "rules:close")
 
     # 連線畫面與大廳左上角切換語言 顯示的是另一種語言的名稱
     def _lang_button(self) -> None:
