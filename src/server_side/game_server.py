@@ -11,6 +11,8 @@ from mysocket.s12_local_ip import local_ipv4
 from output import terminal_log
 from output.net.net_sender import NetSender, send_event
 
+WATCH_PREFIX = "w"
+
 
 class GameServer:
     def __init__(self) -> None:
@@ -38,6 +40,9 @@ class GameServer:
         with self.lock:
             self.target = target
 
+    def stop_round(self) -> None:
+        self.run(self.game.stop)
+
     def deliver(self, events: list[Event]) -> None:
         for event in events:
             if event.to == ALL:
@@ -64,12 +69,14 @@ class GameServer:
             with self.lock:
                 self.out.send(digest, "bye")
             return False
-        if cmd.lower() == "j":
-            self.run(self.game.enter, digest)
-        elif cmd.lower() == "s":
+        if cmd.lower() == "s":
             self.run(self.game.start, digest)
         elif cmd.lower() == "x":
             self.run(self.game.forfeit, digest)
+        elif cmd.lower() == "r":
+            self.run(self.game.rejoin, digest)
+        elif cmd.lower().startswith(WATCH_PREFIX) and cmd[len(WATCH_PREFIX):].isdigit():
+            self.run(self.game.watch, digest, int(cmd[len(WATCH_PREFIX):]))
         else:
             self.run(self.game.guess, digest, cmd)
         return True

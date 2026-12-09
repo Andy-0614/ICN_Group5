@@ -7,7 +7,7 @@ class CliView:
     def __init__(self) -> None:
         self.seen_notice = 0
         self.seen_rows = 0
-        self.seen_lobby = (0, 0, 0)
+        self.seen_lobby = (0, 0)
 
     def show(self, state: ClientState) -> None:
         self.show_notice(state)
@@ -27,11 +27,11 @@ class CliView:
             self.show_status(state)
 
     def show_lobby(self, state: ClientState) -> None:
-        lobby = (state.entered_count, state.ready_count, state.connected_count)
+        lobby = (state.ready_count, state.connected_count)
         if lobby == self.seen_lobby or state.on:
             return
         self.seen_lobby = lobby
-        terminal_log.show(f"  entered {lobby[0]}/{lobby[2]}  ready {lobby[1]}/{lobby[2]}")
+        terminal_log.show(f"  ready {lobby[0]}/{lobby[1]}")
 
     def show_history_row(self, item: dict) -> None:
         terminal_log.show(f"  #{item['n']:<3} {item['guess']}  {item['result']}")

@@ -1,7 +1,7 @@
 import time
 
 LOBBY_GUARD_SECONDS = 0.8
-LOBBY_COMMANDS = ("j", "s")
+LOBBY_COMMANDS = ("s", "r")
 
 
 class LobbyGuard:

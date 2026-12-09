@@ -23,3 +23,5 @@ MAYBE = "#6f9a5a"
 EXCLUDED = "#cf6a45"
 WARN = "#b97a35"
 ERROR = "#c25640"
+# 選單後面半透明的遮罩
+SHADE = "#4a3a2e66"

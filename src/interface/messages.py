@@ -3,13 +3,14 @@ from interface.types import Event
 EN, ZH = "en", "zh"
 
 TEXT = {
-    "welcome":     "connected\npress j to enter the next round",
-    "lobby":       "entered {entered}/{connected}  ready {ready}/{connected}",
-    "entered":     "you entered the game\nthe round starts when everyone presses s",
+    "welcome":     "connected\npress s when you are ready",
+    "lobby":       "ready {ready}/{connected}",
     "ready":       "you are ready\nwaiting for others, press s again to cancel",
     "unready":     "ready cancelled",
-    "not_entered": "enter the game first (j)\nthen press s to start",
-    "forfeit":     "you left this round\nenter the next round after it ends",
+    "forfeit":     "you left this round\npress r to rejoin before it ends",
+    "rejoin":      "back in the round, you are player {number}",
+    "cannot_rejoin": "nothing to rejoin",
+    "cannot_watch": "finish your own guesses first",
     "not_playing": "you are not playing this round",
     "bye":         "you left",
     "connecting":  "connecting {target}",
@@ -17,7 +18,7 @@ TEXT = {
     "connect_error": "cannot connect to {target}",
     "disconnected": "lost connection to server",
     "duplicate":   "connected twice within 1 second\nplease try again",
-    "busy":         "a round is running\nwait until everyone finishes or leaves",
+    "busy":        "a round is running\nwait until it ends to get ready",
     "start":       "game start! you are player {number}\n{total} players, guess {length} unique digits",
     "not_started": "the round has not started",
     "not_joined":  "you are not in this round\nwait for the next one",
@@ -26,7 +27,8 @@ TEXT = {
     "too_fast":    "too fast\nwait {wait} s before guessing again",
     "win":         "you got it!",
     "someone_won": "player {number} got it!\n{winners}/{total} done, the rest can keep guessing",
-    "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress j to enter the next round",
+    "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress s when ready for the next round",
+    "stopped":     "the server stopped this round, answer {ans}\npress s when ready for the next round",
 }
 
 

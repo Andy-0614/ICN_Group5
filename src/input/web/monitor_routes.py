@@ -11,7 +11,7 @@ WRONG_TOKEN = "token 不對"
 
 def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], token: str,
                      snapshot: Callable[[], dict], set_target: Callable[[str], None],
-                     qr_svg: Callable[[str], str]) -> None:
+                     qr_svg: Callable[[str], str], stop_round: Callable[[], None]) -> None:
     def signed_in() -> bool:
         return secrets.compare_digest(request.cookies.get(COOKIE, ""), token)
 
@@ -42,6 +42,11 @@ def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], to
     @app.get("/monitor/qr.svg")
     def monitor_qr():
         return Response(qr_svg(snapshot()["target"]), mimetype="image/svg+xml")
+
+    @app.post("/monitor/stop")
+    def monitor_stop():
+        stop_round()
+        return jsonify(on=snapshot()["on"])
 
     @app.post("/monitor/target")
     def monitor_target():

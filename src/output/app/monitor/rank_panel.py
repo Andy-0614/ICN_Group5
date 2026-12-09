@@ -2,7 +2,7 @@ from interface import theme
 from interface.i18n_zh import STATUS
 from output.app.painter import Painter
 
-LEFT, RIGHT, TOP, ROW_H = 28, 554, 186, 40
+LEFT, RIGHT, TOP, ROW_H = 28, 554, 236, 40
 HEADERS = ("答對順序", "玩家編號", "猜了幾次", "狀態")
 
 

@@ -3,9 +3,11 @@ import tkinter as tk
 from collections.abc import Callable
 
 from game.client_state import ClientState
+from game.digit_slots import DigitSlots
 from game.note_marks import MarkTaps, new_marks
 from input.lobby_guard import LobbyGuard
-from game.rules import duplicate_positions
+
+DEFAULT_VIEW = "keypad"
 
 
 class AppInput:
@@ -16,8 +18,9 @@ class AppInput:
         self.on_connect = on_connect
         self.on_exit = on_exit
         self.on_change = on_change
-        self.typed = ""
-        self.view = "note"
+        self.digits = DigitSlots(state.length)
+        self.view = DEFAULT_VIEW
+        self.menu = ""
         self.marks = new_marks(state.length)
         self.taps = MarkTaps()
         self.guard = LobbyGuard()
@@ -27,8 +30,15 @@ class AppInput:
     def on_key(self, event: tk.Event) -> None:
         if isinstance(event.widget, tk.Entry):
             return
-        if self.is_full() and event.keysym not in ("Return", "BackSpace", "Tab") and event.char:
-            self.typed = ""
+        if event.keysym == "Escape" and self.menu_open:
+            self.close_menu()
+            return
+        if self.menu_open or not self.state.playing:
+            return
+        if self.digits.is_full() and event.keysym not in ("Return", "BackSpace", "Tab") and event.char \
+                and not event.char.isdigit():
+            self.digits.clear()
+            self.on_change()
         if event.char.isdigit():
             self.type_digit(event.char)
         elif event.keysym == "BackSpace":
@@ -37,21 +47,28 @@ class AppInput:
             self.submit()
 
     def toggle_view(self, _: tk.Event) -> str:
-        if not self.state.playing:
+        if not self.state.playing or self.menu_open:
             return "break"
         self.switch("keypad" if self.view == "note" else "note")
         return "break"
 
     def on_action(self, action: str) -> None:
         name, _, value = action.partition(":")
-        if name == "digit":
+        if self.menu_open and name not in ("menu", "cmd"):
+            return
+        if name == "menu":
+            self.open_menu() if value == "open" else self.close_menu()
+        elif name == "digit":
             self.type_digit(value)
         elif name == "view":
             self.switch(value)
         elif name == "cmd" and self.guard.allow(value):
+            self.menu = ""
             self.command(value)
-        elif name == "backspace":
-            self.backspace()
+        elif name == "watch":
+            self.command("w" + value)
+        elif name == "slot":
+            self.clear_slot(int(value))
         elif name == "submit":
             self.submit()
         elif name == "swipe":
@@ -63,27 +80,52 @@ class AppInput:
         elif name == "exit":
             self.on_exit()
 
-    def is_full(self) -> bool:
-        return len(self.typed) >= self.state.length
+    @property
+    def typed(self) -> list[str]:
+        return self.slots().slots
+
+    # 位數變了就換一組新的格子
+    def slots(self) -> DigitSlots:
+        if len(self.digits.slots) != self.state.length:
+            self.digits = DigitSlots(self.state.length)
+        return self.digits
 
     def type_digit(self, digit: str) -> None:
         if not self.state.playing:
             return
-        if self.is_full():
-            self.typed = ""
-        self.typed += digit
+        self.slots().type(digit)
+        self.on_change()
+
+    def clear_slot(self, index: int) -> None:
+        self.slots().clear_at(index)
         self.on_change()
 
     def backspace(self) -> None:
-        self.typed = self.typed[:-1]
+        self.slots().backspace()
         self.on_change()
 
     def submit(self) -> None:
-        if not self.state.playing or not self.is_full():
+        if not self.state.playing or not self.slots().is_full():
             return
-        if not duplicate_positions(self.typed):
-            self.on_submit(self.typed)
-        self.typed = ""
+        text = self.slots().take()
+        if text:
+            self.on_submit(text)
+        self.on_change()
+
+    # 選單只在打開它的畫面有效 畫面換了就當作關掉
+    def screen(self) -> str:
+        return "play" if self.state.playing else "lobby" if self.state.online else ""
+
+    @property
+    def menu_open(self) -> bool:
+        return bool(self.menu) and self.menu == self.screen()
+
+    def open_menu(self) -> None:
+        self.menu = self.screen()
+        self.on_change()
+
+    def close_menu(self) -> None:
+        self.menu = ""
         self.on_change()
 
     def command(self, text: str) -> None:
@@ -104,5 +146,7 @@ class AppInput:
         self.on_change()
 
     def clear(self) -> None:
-        self.typed = ""
+        self.digits = DigitSlots(self.state.length)
         self.marks = new_marks(self.state.length)
+        self.view = DEFAULT_VIEW
+        self.menu = ""

@@ -20,6 +20,14 @@ LOBBY_BUTTON = (240, 64)
 HEADER_Y, PLAYER_SIZE = 28, 18
 CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
 LOBBY_TOP = 276
+SWITCH_Y, SWITCH_HINT_GAP = HEIGHT - 32, 22
+CHIP_W, CHIP_H, CHIP_GAP, CHIPS_PER_ROW = 60, 40, 8, 6
+WATCH_ROW = 30
+WATCH_COLUMNS = (WIDTH / 2 - 110, WIDTH / 2, WIDTH / 2 + 110)
+WATCH_HINT = "點玩家編號 看他的猜測過程"
+MENU_W, MENU_H, MENU_BUTTON_H, MENU_GAP = 300, 236, 56, 14
+TO_NOTE_HINT = "左右滑 或點這裡 看筆記"
+TO_KEYPAD_HINT = "左右滑 或點這裡 回鍵盤"
 
 
 class AppWindow:
@@ -62,7 +70,8 @@ class AppWindow:
             self.root.after_cancel(self._after)
         self.root.destroy()
 
-    def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]]) -> None:
+    def render(self, state: ClientState, typed: list[str], view: str, marks: list[list[int]],
+               menu_open: bool = False) -> None:
         self.canvas.delete("all")
         labels = header_labels(state)
         if not state.online:
@@ -73,8 +82,31 @@ class AppWindow:
             self._draw_keypad_view(state, labels, typed)
         else:
             self._draw_note_view(state, labels, typed, marks)
-        action = "cmd:x" if state.playing else "cmd:q" if state.online else "exit"
+        action = "menu:open" if state.online else "exit"
         self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, theme.TEXT, action)
+        if menu_open:
+            self._draw_menu(state)
+
+    # 叉叉按下後 置中的確認選單
+    def _draw_menu(self, state: ClientState) -> None:
+        shade = self.paint.new_tag()
+        self.paint.rect(0, 0, WIDTH, HEIGHT, theme.SHADE, shade, radius=0)
+        self.paint.bind(shade, "menu:close")
+        left, top = (WIDTH - MENU_W) / 2, (HEIGHT - MENU_H) / 2
+        self.paint.rect(left, top, MENU_W, MENU_H, theme.BG, self.paint.new_tag())
+        title, leave_text, leave_action = ("要退出這一場嗎？", "退出這場", "cmd:x") if state.playing \
+            else ("要離線嗎？", "離線", "cmd:q")
+        self.paint.text(WIDTH / 2, top + 40, title, 18, theme.TEXT, bold=True)
+        first = top + 76
+        self._menu_button(first, leave_text, theme.PANEL, theme.WARN, leave_action)
+        self._menu_button(first + MENU_BUTTON_H + MENU_GAP, "繼續", theme.ACCENT, theme.BOX_TEXT, "menu:close")
+
+    def _menu_button(self, top: float, text: str, fill: str, ink: str, action: str) -> None:
+        tag = self.paint.new_tag()
+        width = MENU_W - 2 * PAD - 8
+        self.paint.rect((WIDTH - width) / 2, top, width, MENU_BUTTON_H, fill, tag)
+        self.paint.text(WIDTH / 2, top + MENU_BUTTON_H / 2, text, 18, ink, bold=True, tag=tag)
+        self.paint.bind(tag, action)
 
     def _draw_connect(self, labels: dict[str, str]) -> None:
         self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
@@ -92,16 +124,46 @@ class AppWindow:
         self.paint.text(WIDTH / 2, 150, "1A2B", 64, theme.TEXT, bold=True)
         self.paint.text(WIDTH / 2, 206, labels["server"], 14, theme.MUTED)
         self.paint.text(WIDTH / 2, 240, labels["lobby"], 16, theme.TEXT)
-        if state.on:
+        if state.on and state.quit:
+            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "log-in", "重新加入", "cmd:r")
+        elif state.on:
             self._lobby_button(LOBBY_TOP, theme.BOX_DISABLED, theme.MUTED, "", "遊戲進行中", "")
         elif state.ready:
             self._lobby_button(LOBBY_TOP, theme.PANEL, theme.WARN, "", "取消準備", "cmd:s")
-        elif state.entered:
-            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "開始遊戲", "cmd:s")
+        elif state.last_to_ready:
+            self._lobby_button(LOBBY_TOP, theme.ACCENT, theme.BOX_TEXT, "play", "遊戲開始", "cmd:s")
         else:
-            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "進入遊戲", "cmd:j")
+            self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", "準備", "cmd:s")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
                         anchor="n", max_width=WIDTH - 2 * PAD)
+        if state.watching:
+            self._draw_watch(state, LOBBY_TOP + LOBBY_BUTTON[1] + 84)
+
+    # 猜完的人 點玩家編號 看那個人猜了什麼
+    def _draw_watch(self, state: ClientState, top: float) -> None:
+        hint = f"{state.watch_number} 號玩家的猜測過程" if state.watch_number else WATCH_HINT
+        self.paint.text(WIDTH / 2, top, hint, 12, theme.MUTED)
+        rows = (len(state.players) + CHIPS_PER_ROW - 1) // CHIPS_PER_ROW
+        for index, player in enumerate(state.players):
+            in_row = min(CHIPS_PER_ROW, len(state.players) - index // CHIPS_PER_ROW * CHIPS_PER_ROW)
+            row_left = (WIDTH - in_row * CHIP_W - (in_row - 1) * CHIP_GAP) / 2
+            x = row_left + index % CHIPS_PER_ROW * (CHIP_W + CHIP_GAP)
+            y = top + 18 + index // CHIPS_PER_ROW * (CHIP_H + CHIP_GAP)
+            selected = player["number"] == state.watch_number
+            ink = theme.ACCENT if player["status"] == "won" else theme.MUTED if player["status"] == "left" else theme.TEXT
+            tag = self.paint.new_tag()
+            self.paint.rect(x, y, CHIP_W, CHIP_H, theme.BOX if selected else theme.PANEL, tag, radius=10)
+            self.paint.text(x + CHIP_W / 2, y + CHIP_H / 2, f"{player['number']} 號", 15, ink, bold=True, tag=tag)
+            self.paint.bind(tag, f"watch:{player['number']}")
+        history_top = top + 18 + rows * (CHIP_H + CHIP_GAP) + 16
+        max_rows = int((SWITCH_Y - 30 - history_top) // WATCH_ROW)
+        win_result = f"{state.length}A0B"
+        for row, item in enumerate(state.watch_history[:max_rows]):
+            y = history_top + row * WATCH_ROW
+            color = theme.ACCENT if item["result"] == win_result else theme.TEXT
+            self.paint.text(WATCH_COLUMNS[0], y, str(item["n"]), 13, theme.MUTED)
+            self.paint.text(WATCH_COLUMNS[1], y, item["guess"], 18, color, bold=True)
+            self.paint.text(WATCH_COLUMNS[2], y, item["result"], 18, color, bold=True)
 
     def _lobby_button(self, top: int, fill: str, ink: str, icon: str, text: str, action: str) -> None:
         tag = self.paint.new_tag()
@@ -119,37 +181,46 @@ class AppWindow:
         self.paint.text(PAD, 60, labels["first"], 15, theme.TEXT, anchor="w")
         self.paint.text(WIDTH - PAD, 60, labels["winners"], 15, theme.TEXT, anchor="e")
 
-    def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: str,
+    def _switch_button(self, icon: str, hint: str, action: str) -> None:
+        self.paint.icon_button(WIDTH / 2, SWITCH_Y, icon, 28, theme.TEXT, action)
+        self.paint.text(WIDTH / 2 + SWITCH_HINT_GAP, SWITCH_Y, hint, 12, theme.MUTED, anchor="w")
+
+    def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: list[str],
                         marks: list[list[int]]) -> None:
         self._draw_header(labels)
         self._digit_boxes(84, state.length, typed, height=84)
         bottom = draw_marks(self.paint, PAD, 210, WIDTH - 2 * PAD, 160, marks)
         self.paint.text(WIDTH / 2, bottom + 8, MARKS_HINT, 12, theme.MUTED, anchor="n")
         self._history(bottom + 84, state)
-        self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "keyboard", 28, theme.TEXT, "view:keypad")
+        self._switch_button("keyboard", TO_KEYPAD_HINT, "view:keypad")
 
-    def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: str) -> None:
+    def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: list[str]) -> None:
         self._draw_header(labels)
         self._digit_boxes(84, state.length, typed, height=84)
         self.paint.text(WIDTH / 2, 211, labels["notice"], 20, theme.WARN, bold=True, max_width=WIDTH - 2 * PAD)
+        if state.watching:
+            self._draw_watch(state, KEY_TOP)
+            self._switch_button("notebook-text", TO_NOTE_HINT, "view:note")
+            return
         for index in range(9):
             digit = str(index + 1)
             self._key(index % 3, index // 3, f"digit:{digit}", text=digit)
         self._key(0, 3, "digit:0", text="0")
         self._key(1, 3, "submit", icon="send", color=theme.ACCENT, span=2)
-        self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "notebook-text", 28, theme.TEXT, "view:note")
+        self._switch_button("notebook-text", TO_NOTE_HINT, "view:note")
 
-    def _digit_boxes(self, top: int, length: int, typed: str, height: int) -> None:
+    # 點哪一格就清掉那一格
+    def _digit_boxes(self, top: int, length: int, typed: list[str], height: int) -> None:
         size = int(min(BOX_MAX, (WIDTH - 2 * PAD - BOX_GAP * (length - 1)) / length))
         left = (WIDTH - size * length - BOX_GAP * (length - 1)) / 2
         duplicates = duplicate_positions(typed)
-        tag = self.paint.new_tag()
         for index in range(length):
+            tag = self.paint.new_tag()
             x = left + index * (size + BOX_GAP)
             self.paint.rect(x, top, size, height, theme.ERROR if index in duplicates else theme.BOX, tag)
-            if index < len(typed):
+            if index < len(typed) and typed[index]:
                 self.paint.text(x + size / 2, top + height / 2, typed[index], 44, theme.BOX_TEXT, bold=True, tag=tag)
-        self.paint.bind(tag, "backspace")
+            self.paint.bind(tag, f"slot:{index}")
 
     def _history(self, top: float, state: ClientState) -> None:
         for x, title in zip(HISTORY_COLUMNS, ("guess", "1a2b")):

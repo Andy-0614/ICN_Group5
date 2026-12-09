@@ -5,7 +5,10 @@ from pathlib import Path
 from client_side.client_session import ClientSession
 from game.note_marks import DOUBLE_TAP_SECONDS, MARKS_HINT
 from input.lobby_guard import LOBBY_GUARD_SECONDS
+import json
+
 from interface import theme
+from interface.i18n_zh import STATUS
 from output.app_icon import favicon_data_uri
 from output.icon_metrics import icon_em_for_text
 from output.labels import header_labels
@@ -30,7 +33,8 @@ def build_page() -> str:
         page = page.replace(f"__ICON_{name}__", icon_svg(name))
     for name, color in COLORS.items():
         page = page.replace(f"__{name}__", color)
-    page = page.replace("__FAVICON__", favicon_data_uri())
+    page = page.replace("__FAVICON__", favicon_data_uri()).replace("__SHADE__", theme.SHADE)
+    page = page.replace("__STATUS_ZH__", json.dumps(STATUS, ensure_ascii=False))
     page = page.replace("__LOBBY_GUARD_MS__", str(round(LOBBY_GUARD_SECONDS * MS_PER_SECOND)))
     page = page.replace("__MARKS_HINT__", escape(MARKS_HINT)).replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
     return page.replace("__DOUBLE_TAP_MS__", str(round(DOUBLE_TAP_SECONDS * MS_PER_SECOND)))

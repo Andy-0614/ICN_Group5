@@ -20,7 +20,8 @@ class Game:
         self.last_guess: dict[str, float] = {}
         self.make_ans = make_ans
         self.user: dict[str, int] = {}
-        self.entered: set[str] = set()
+        self.quit: dict[str, int] = {}
+        self.watching: dict[str, int] = {}
         self.ready: set[str] = set()
         self.playing: set[str] = set()
         self.on = False
@@ -35,36 +36,77 @@ class Game:
         if digest in self.user:
             return None
         self.user[digest] = 0
-        return [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby()]
+        events = [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby()]
+        if self.on:
+            self.watching[digest] = 0
+            events.append(self._watch_event(digest))
+        return events
 
     # 使用者離開
     def leave(self, digest: str) -> list[Event]:
         self.user.pop(digest, None)
-        self.entered.discard(digest)
+        self.quit.pop(digest, None)
+        self.watching.pop(digest, None)
         self.ready.discard(digest)
         self.playing.discard(digest)
         self.rank.mark_left(digest)
-        return [self._lobby()] + self._check_round_end() + self._start_if_all_ready()
+        return [self._lobby()] + self._watch_events() + self._check_round_end() + self._start_if_all_ready()
 
     def forfeit(self, digest: str) -> list[Event]:
         if digest not in self.playing:
             return [Event(digest, "not_playing")]
         self.playing.discard(digest)
+        self.quit[digest] = self.user[digest]
         self.user[digest] = 0
         self.rank.mark_left(digest)
-        return [Event(digest, "forfeit")] + self._check_round_end()
+        self.watching.setdefault(digest, 0)
+        return [Event(digest, "forfeit")] + self._watch_events() + self._check_round_end()
 
-    def enter(self, digest: str) -> list[Event]:
-        if self.on:
-            return [Event(digest, "busy")]
-        self.entered.add(digest)
-        return [Event(digest, "entered"), self._lobby()]
+    # 退出這一場的人 在這一場結束前可以回來 編號 紀錄都照舊
+    def rejoin(self, digest: str) -> list[Event]:
+        if not self.on or digest not in self.quit:
+            return [Event(digest, "cannot_rejoin")]
+        self.user[digest] = self.quit.pop(digest)
+        self.playing.add(digest)
+        self.rank.mark_back(digest)
+        self.watching.pop(digest, None)
+        return [Event(digest, "rejoin", {"number": self.user[digest], "total": self.total, "length": self.length,
+                                         "winners": self.winners, "first": self.first})] + self._watch_events()
+
+    # 沒在猜的人 可以看某位玩家的猜測過程 之後有新猜測會自動更新
+    def watch(self, digest: str, number: int) -> list[Event]:
+        if digest in self.playing:
+            return [Event(digest, "cannot_watch")]
+        self.watching[digest] = number
+        return [self._watch_event(digest)]
+
+    def _watch_event(self, digest: str) -> Event:
+        number = self.watching.get(digest, 0)
+        return Event(digest, "watch", {"number": number, "history": list(self.rank.history_of(number)),
+                                       "players": self.rank.players()})
+
+    # 這一場結束後 所有人都能看大家的猜測過程
+    def _watch_everyone(self) -> list[Event]:
+        for digest in self.user:
+            self.watching.setdefault(digest, 0)
+        return self._watch_events()
+
+    def _watch_events(self) -> list[Event]:
+        return [self._watch_event(digest) for digest in self.watching]
+
+    # 伺服器強制結束這一場 所有人回到準備畫面
+    def stop(self) -> list[Event]:
+        if not self.on:
+            return []
+        self.on = False
+        self.playing.clear()
+        self.quit.clear()
+        return [Event(ALL, "stopped", {"winners": self.winners, "ans": self.ans, "total": self.total}),
+                self._lobby()] + self._watch_everyone()
 
     def start(self, digest: str) -> list[Event]:
         if self.on:
             return [Event(digest, "busy")]
-        if digest not in self.entered:
-            return [Event(digest, "not_entered")]
         if digest in self.ready:
             self.ready.discard(digest)
             return [Event(digest, "unready"), self._lobby()]
@@ -76,8 +118,9 @@ class Game:
             return []
         for number, d in enumerate(self.user, start=1):
             self.user[d] = number
-        self.entered.clear()
         self.ready.clear()
+        self.quit.clear()
+        self.watching.clear()
         self.last_guess.clear()
         self.playing = set(self.user)
         self.on = True
@@ -105,16 +148,19 @@ class Game:
             self.last_guess[digest] = self.clock()
         events = [Event(digest, "result", {"guess": val, "result": result})]
         if is_result(result):
-            self.rank.add_guess(digest)
+            self.rank.add_guess(digest, val, result)
         if result == f"{self.length}A0B":
             self.playing.discard(digest)
             self.winners += 1
             self.rank.mark_won(digest, self.winners)
             self.first = self.first or self.user[digest]
+            self.watching.setdefault(digest, 0)
             events.append(Event(digest, "win"))
             events.append(Event(ALL, "someone_won", {"number": self.user[digest], "winners": self.winners,
                                                      "first": self.first, "total": self.total}))
             events += self._check_round_end()
+        if is_result(result) and self.on:
+            events += self._watch_events()
         return events
 
     def _cooldown_left(self, digest: str) -> float:
@@ -122,10 +168,12 @@ class Game:
         return 0 if last is None else self.guess_delay - (self.clock() - last)
 
     def _lobby(self) -> Event:
-        return Event(ALL, "lobby", {"entered": len(self.entered), "ready": len(self.ready), "connected": len(self.user)})
+        return Event(ALL, "lobby", {"ready": len(self.ready), "connected": len(self.user)})
 
     def _check_round_end(self) -> list[Event]:
         if self.on and not self.playing:
             self.on = False
-            return [Event(ALL, "round_end", {"winners": self.winners, "ans": self.ans, "total": self.total})]
+            self.quit.clear()
+            return [Event(ALL, "round_end", {"winners": self.winners, "ans": self.ans, "total": self.total})] \
+                + self._watch_everyone()
         return []

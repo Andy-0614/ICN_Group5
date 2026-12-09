@@ -1,6 +1,7 @@
 import random
 import re
 import uuid
+from collections.abc import Sequence
 
 RESULT_PATTERN = re.compile(r"^\d+A\d+B$")
 DIGITS = "0123456789"
@@ -34,8 +35,9 @@ def gen_id() -> str:
     return uuid.uuid4().hex
 
 
-def duplicate_positions(digits: str) -> set[int]:
-    return {index for index, digit in enumerate(digits) if digits.count(digit) > 1}
+# 空格不算重複
+def duplicate_positions(digits: Sequence[str]) -> set[int]:
+    return {index for index, digit in enumerate(digits) if digit and list(digits).count(digit) > 1}
 
 
 def is_result(text: str) -> bool:

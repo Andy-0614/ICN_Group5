@@ -18,7 +18,7 @@ def run() -> None:
     session = ClientSession(on_log=terminal_log.show, on_change=view.show)
     if not connect_with_prompt(session):
         return
-    terminal_log.info("client", "j enter | s ready (again to cancel) | digits guess | x leave round | q quit")
+    terminal_log.info("client", "s ready (again to cancel) | digits guess | x leave round | r rejoin | q quit")
     try:
         read_lines(session.send)
     finally:

@@ -1,13 +1,14 @@
 from interface.messages import fill
 
 TEXT = {
-    "welcome":     "已連線\n按下進入遊戲 加入下一場",
-    "lobby":       "已進入 {entered}/{connected} 人  已準備 {ready}/{connected} 人",
-    "entered":     "你已進入遊戲\n所有人都按下開始 遊戲才會開始",
-    "ready":       "你已準備\n等待其他人按下開始 再按一次可以取消",
+    "welcome":     "已連線\n準備好就按準備",
+    "lobby":       "已準備 {ready}/{connected} 人",
+    "ready":       "你已準備\n等其他人準備 再按一次可以取消",
     "unready":     "已取消準備",
-    "not_entered": "要先進入遊戲\n才能開始",
-    "forfeit":     "你已退出這一場\n等本場結束後 可以進入下一場",
+    "forfeit":     "你已退出這一場\n本場結束前 可以按重新加入回來",
+    "rejoin":      "你回到這一場了 你是 {number} 號玩家",
+    "cannot_rejoin": "現在沒有可以重新加入的場次",
+    "cannot_watch":  "自己猜完才能看別人",
     "not_playing": "你現在沒有在這一場遊戲中",
     "bye":         "你已離開",
     "connecting":  "連線中 {target}",
@@ -15,7 +16,7 @@ TEXT = {
     "connect_error": "連不上 {target}",
     "disconnected": "與 server 的連線中斷",
     "duplicate":   "1 秒內重複連線\n請稍後再試",
-    "busy":        "遊戲進行中\n要等所有人猜完或離開才能開始下一場",
+    "busy":        "遊戲進行中\n等這一場結束才能準備",
     "start":       "遊戲開始！你是 {number} 號玩家\n共 {total} 人 請猜 {length} 位不重複數字",
     "not_started": "遊戲還沒開始",
     "not_joined":  "你沒有參加這場\n請等下一場",
@@ -24,7 +25,8 @@ TEXT = {
     "too_fast":    "猜太快了\n還要等 {wait} 秒才能再猜",
     "win":         "恭喜猜中！",
     "someone_won": "{number} 號玩家猜對了！\n目前 {winners}/{total} 人猜對 還沒猜對的可以繼續猜",
-    "round_end":   "本場結束 共 {winners}/{total} 人猜對 答案是 {ans}\n按下進入遊戲 加入下一場",
+    "round_end":   "本場結束 共 {winners}/{total} 人猜對 答案是 {ans}\n按準備 加入下一場",
+    "stopped":     "伺服器停止了這一場 答案是 {ans}\n按準備 加入下一場",
 }
 
 RESULT = {

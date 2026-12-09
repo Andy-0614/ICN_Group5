@@ -45,7 +45,8 @@ def run(server: "GameServer", tunnel: str = LOCAL) -> None:
     app = Flask(__name__, static_folder=str(theme.ASSETS), static_url_path="/assets")
     register(app, build_page(), players.view_for, players.leave)
     register_remote(app, players.view_for)
-    register_monitor(app, build_monitor_page(), build_login_page, token, server.snapshot, server.set_target, qr_svg)
+    register_monitor(app, build_monitor_page(), build_login_page, token, server.snapshot, server.set_target, qr_svg,
+                     server.stop_round)
     threading.Thread(target=app.run, kwargs={"host": "0.0.0.0", "port": port, "threaded": True}, daemon=True).start()
     threading.Thread(target=players.sweep_forever, daemon=True).start()
 

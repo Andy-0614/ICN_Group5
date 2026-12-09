@@ -26,8 +26,6 @@ def new_game(players=("a", "b"), delay=0, clock=None):
 
 
 def start_round(game, players=("a", "b")):
-    for p in players:
-        game.enter(p)
     events = []
     for p in players:
         events = game.start(p)
@@ -45,15 +43,8 @@ def test_join_twice_is_rejected():
     assert game.join("a") is None
 
 
-def test_start_needs_enter_first():
-    game = new_game()
-    assert kinds(game.start("a")) == ["not_entered"]
-
-
 def test_round_starts_only_when_everyone_is_ready():
     game = new_game()
-    game.enter("a")
-    game.enter("b")
     assert "start" not in kinds(game.start("a"))
     assert not game.on
     events = game.start("b")
@@ -64,16 +55,15 @@ def test_round_starts_only_when_everyone_is_ready():
 
 def test_pressing_start_again_cancels_ready():
     game = new_game()
-    game.enter("a")
     game.start("a")
     assert kinds(game.start("a"), to="a") == ["unready"]
     assert "a" not in game.ready
 
 
-def test_enter_during_round_is_busy():
+def test_ready_during_round_is_busy():
     game = new_game()
     start_round(game)
-    assert kinds(game.enter("a")) == ["busy"]
+    assert kinds(game.start("a")) == ["busy"]
 
 
 def test_guess_before_start():
@@ -113,7 +103,7 @@ def test_win_and_round_end():
     game = new_game()
     start_round(game)
     events = game.guess("a", ANS)
-    assert kinds(events) == ["result", "win", "someone_won"]
+    assert kinds(events) == ["result", "win", "someone_won", "watch"]
     assert game.first == game.user["a"]
     assert kinds(game.guess("a", ANS)) == ["already_won"]
     events = game.guess("b", ANS)
@@ -127,7 +117,7 @@ def test_forfeit_lets_round_end():
     start_round(game)
     game.guess("a", ANS)
     events = game.forfeit("b")
-    assert kinds(events) == ["forfeit", "round_end"]
+    assert [k for k in kinds(events) if k != "watch"] == ["forfeit", "round_end"]
     assert kinds(game.forfeit("b")) == ["not_playing"]
 
 
@@ -141,7 +131,6 @@ def test_leave_during_round_ends_it():
 
 def test_leave_in_lobby_starts_round_if_rest_ready():
     game = new_game()
-    game.enter("a")
     game.start("a")
     assert "start" in kinds(game.leave("b"))
     assert game.on
@@ -155,3 +144,43 @@ def test_rank_counts_only_valid_guesses():
     game.guess("a", ANS)
     row = next(r for r in game.rank.rows() if r["order"] == 1)
     assert row["guesses"] == 2
+
+
+def test_rejoin_after_forfeit_keeps_number():
+    game = new_game()
+    start_round(game)
+    number = game.user["b"]
+    game.forfeit("b")
+    events = game.rejoin("b")
+    assert kinds(events, to="b")[0] == "rejoin"
+    assert events[0].info["number"] == number
+    assert "b" in game.playing
+    assert kinds(game.rejoin("b"), to="b") == ["cannot_rejoin"]
+
+
+def test_rejoin_needs_running_round():
+    game = new_game()
+    assert kinds(game.rejoin("a")) == ["cannot_rejoin"]
+
+
+def test_stop_sends_everyone_back_to_lobby():
+    game = new_game()
+    start_round(game)
+    events = game.stop()
+    assert "stopped" in kinds(events, to=ALL)
+    assert not game.on and not game.playing
+    assert game.stop() == []
+    assert "start" in kinds(start_round(game))
+
+
+def test_watch_shows_history_after_finishing():
+    game = new_game()
+    start_round(game)
+    assert kinds(game.watch("a", 2)) == ["cannot_watch"]
+    game.guess("a", ANS)
+    game.guess("b", "5678")
+    events = game.watch("a", game.user["b"])
+    assert events[0].kind == "watch"
+    assert [row["guess"] for row in events[0].info["history"]] == ["5678"]
+    update = [e for e in game.guess("b", "5679") if e.kind == "watch" and e.to == "a"]
+    assert [row["guess"] for row in update[0].info["history"]] == ["5679", "5678"]
