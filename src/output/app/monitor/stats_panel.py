@@ -4,7 +4,8 @@ from output.app.painter import Painter
 
 LEFT, TOP, CARD_W, CARD_H, GAP = 28, 76, 124, 80, 10
 STOP_TOP, STOP_H = TOP + CARD_H + GAP, 40
-STOP_W = 4 * CARD_W + 3 * GAP
+ADMIN_W = 4 * CARD_W + 3 * GAP
+STOP_W = (ADMIN_W - GAP) / 2
 
 
 def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = DEFAULT_LANG) -> None:
@@ -23,13 +24,16 @@ def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = DEFAUL
         paint.text(x + 14, TOP + 54, value, 20, theme.TEXT, anchor="w", bold=True, tag=tag, max_width=CARD_W - 24)
         if action:
             paint.bind(tag, action)
-    draw_stop_button(paint, data["on"], lang)
+    draw_admin_button(paint, LEFT, ui("m_stop", lang), "stop_round" if data["on"] else "",
+                      theme.ERROR, theme.BOX_TEXT)
+    draw_admin_button(paint, LEFT + STOP_W + GAP, ui("m_kick", lang), "kick_all" if data["connected"] else "",
+                      theme.PANEL, theme.ERROR)
 
 
-def draw_stop_button(paint: Painter, on: bool, lang: str) -> None:
+# 沒有 action 時畫成灰色 不能按
+def draw_admin_button(paint: Painter, left: float, text: str, action: str, fill: str, ink: str) -> None:
     tag = paint.new_tag()
-    paint.rect(LEFT, STOP_TOP, STOP_W, STOP_H, theme.ERROR if on else theme.PANEL, tag)
-    paint.text(LEFT + STOP_W / 2, STOP_TOP + STOP_H / 2, ui("m_stop", lang), 15, theme.BOX_TEXT if on else theme.MUTED,
-               bold=True, tag=tag)
-    if on:
-        paint.bind(tag, "stop_round")
+    paint.rect(left, STOP_TOP, int(STOP_W), STOP_H, fill if action else theme.PANEL, tag)
+    paint.text(left + STOP_W / 2, STOP_TOP + STOP_H / 2, text, 15, ink if action else theme.MUTED, bold=True, tag=tag)
+    if action:
+        paint.bind(tag, action)

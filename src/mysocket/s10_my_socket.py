@@ -1,10 +1,11 @@
+import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Self
 
 from .s00_constants import AF_INET, IPPROTO_TCP, RECV_BUFFER_SIZE, SOCK_STREAM, SOMAXCONN
 from .s01_wsa_startup import wsa_cleanup, wsa_startup
-from .s02_socket_handle import socket_close, socket_create
+from .s02_socket_handle import socket_close, socket_create, socket_shutdown
 from .s05_bind import set_exclusive_addr_use, socket_bind
 from .s06_listen import socket_listen
 from .s07_accept import socket_accept
@@ -31,6 +32,7 @@ class MySocket:
             handle if handle is not None
             else socket_create(AF_INET, SOCK_STREAM, IPPROTO_TCP)
         )
+        self._close_lock = threading.Lock()
 
     # 檢查 handle 還在 因為 close 之後 handle 是 None
     def _require_open(self) -> int:
@@ -72,11 +74,22 @@ class MySocket:
     def recv_message(self) -> str:
         return recv_message(self._require_open())
 
-    # 關完設成 None 因為同一個 handle 只能關一次
+    # 先通知對方不再收送 再關掉 因為 Windows 只有 close 才會讓卡在 recv 的 thread 結束
+    def drop(self) -> None:
+        handle = self.handle
+        if handle is not None:
+            try:
+                socket_shutdown(handle)
+            except OSError:
+                pass
+        self.close()
+
+    # 關完設成 None 因為同一個 handle 只能關一次 用 lock 因為可能兩個 thread 同時關
     def close(self) -> None:
-        if self.handle is not None:
-            socket_close(self.handle)
-            self.handle = None
+        with self._close_lock:
+            handle, self.handle = self.handle, None
+        if handle is not None:
+            socket_close(handle)
 
     # 支援 with 因為離開區塊要自動 close
     def __enter__(self) -> Self:

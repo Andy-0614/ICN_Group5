@@ -56,6 +56,8 @@ class ClientSession:
         with self.lock:
             if connection is not self.connection:
                 return
+            if kind == "kicked":
+                connection.quitting.set()
             self.state.apply(kind, info)
             self.version += 1
             self.on_change(self.state)

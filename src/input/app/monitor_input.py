@@ -4,7 +4,8 @@ from collections.abc import Callable
 class MonitorInput:
     def __init__(self, take_target: Callable[[], str], set_target: Callable[[str], None],
                  on_change: Callable[[], None], stop_round: Callable[[], None],
-                 toggle_lang: Callable[[], None]) -> None:
+                 toggle_lang: Callable[[], None], kick_all: Callable[[], None]) -> None:
+        self.kick_all = kick_all
         self.stop_round = stop_round
         self.toggle_lang = toggle_lang
         self.take_target = take_target
@@ -17,6 +18,8 @@ class MonitorInput:
             self.show_answer = not self.show_answer
         elif action == "lang":
             self.toggle_lang()
+        elif action == "kick_all":
+            self.kick_all()
         elif action == "stop_round":
             self.stop_round()
         elif action == "target":

@@ -1,5 +1,6 @@
 import queue
 import threading
+from collections.abc import Callable
 
 from interface.messages import render_kind
 from interface.protocol import encode
@@ -15,12 +16,16 @@ class Outbox:
         self.server = server
         self.conn = conn
         self.addr = addr
-        self.items: queue.Queue[tuple[str, dict] | None] = queue.Queue()
+        self.items: queue.Queue[tuple[str, dict] | Callable[[], None] | None] = queue.Queue()
         self.thread = threading.Thread(target=self._drain, daemon=True)
         self.thread.start()
 
     def put(self, kind: str, info: dict) -> None:
         self.items.put((kind, info))
+
+    # 前面排隊的訊息都送完後才執行 另開 thread 因為 callback 可能會關掉這個 outbox
+    def then(self, callback: Callable[[], None]) -> None:
+        self.items.put(callback)
 
     def close(self) -> None:
         self.items.put(STOP)
@@ -30,7 +35,10 @@ class Outbox:
 
     def _drain(self) -> None:
         while (item := self.items.get()) is not STOP:
-            send_event(self.conn, self.server, self.addr, *item)
+            if callable(item):
+                threading.Thread(target=item, daemon=True).start()
+            else:
+                send_event(self.conn, self.server, self.addr, *item)
 
 
 class NetSender:
@@ -51,6 +59,10 @@ class NetSender:
     def send(self, digest: str, kind: str, info: dict | None = None) -> None:
         if digest in self.conns:
             self.conns[digest].put(kind, info or {})
+
+    def then(self, digest: str, callback: Callable[[], None]) -> None:
+        if digest in self.conns:
+            self.conns[digest].then(callback)
 
     # 送給所有連線中的使用者
     def broadcast(self, kind: str, info: dict | None = None) -> None:

@@ -5,8 +5,10 @@
   .stat .label { color: var(--muted); font-size: 12px; }
   .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
   .stat.answer { cursor: pointer; }
-  .stop-round { width: 100%; margin: -8px 0 22px; height: 44px; border: none; border-radius: 12px; background: var(--error); color: var(--box-text); font: 700 16px var(--font); cursor: pointer; }
-  .stop-round:disabled { background: var(--panel); color: var(--muted); cursor: default; }
+  .admin { display: flex; gap: 12px; margin: -8px 0 22px; }
+  .admin button { flex: 1; height: 44px; border: none; border-radius: 12px; background: var(--error); color: var(--box-text); font: 700 16px var(--font); cursor: pointer; }
+  .admin .kick { background: var(--panel); color: var(--error); }
+  .admin button:disabled { background: var(--panel); color: var(--muted); cursor: default; }
 </style>
 <section class="stats">
   <div class="stat"><div class="label" data-i18n="m_status"></div><div class="value" id="stat-status"></div></div>
@@ -14,17 +16,22 @@
   <div class="stat"><div class="label" data-i18n="m_winners"></div><div class="value" id="stat-winners"></div></div>
   <div class="stat answer" id="stat-answer-box" data-i18n-title="m_answer_title"><div class="label" data-i18n="m_answer"></div><div class="value" id="stat-answer"></div></div>
 </section>
-<button class="stop-round" id="stop-round" data-i18n-title="m_stop_title" data-i18n="m_stop"></button>
+<div class="admin">
+  <button id="stop-round" data-i18n-title="m_stop_title" data-i18n="m_stop"></button>
+  <button class="kick" id="kick-all" data-i18n-title="m_kick_title" data-i18n="m_kick"></button>
+</div>
 <script>
   let showAnswer = false;
   document.getElementById("stat-answer-box").addEventListener("click", () => {
     showAnswer = !showAnswer;
     renderAll();
   });
+  document.getElementById("kick-all").addEventListener("click", () => fetch(api("kick"), { method: "POST" }).then(poll));
   document.getElementById("stop-round").addEventListener("click", () => fetch(api("stop"), { method: "POST" }).then(poll));
   renderers.push((data) => {
     document.getElementById("stat-status").textContent = t(data.on ? "m_on" : "m_waiting");
     document.getElementById("stop-round").disabled = !data.on;
+    document.getElementById("kick-all").disabled = !data.connected;
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";

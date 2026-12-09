@@ -7,6 +7,7 @@ from .s00_constants import (
     SOCK_STREAM,
     SOCKET,
     SOCKET_ERROR,
+    SD_BOTH,
 )
 from .s01_wsa_startup import ws2, wsa_last_error
 
@@ -16,6 +17,9 @@ ws2.socket.restype = SOCKET  # 回傳型別 = SOCKET 因為 handle 是 8 bytes
 
 ws2.closesocket.argtypes = [SOCKET]
 ws2.closesocket.restype = ctypes.c_int
+
+ws2.shutdown.argtypes = [SOCKET, ctypes.c_int]
+ws2.shutdown.restype = ctypes.c_int
 
 
 # ---- 取錯誤碼並丟出 OSError 因為每個 function 的錯誤處理都一樣 ----
@@ -34,6 +38,12 @@ def socket_create(
     if handle == INVALID_SOCKET:
         raise_wsa_error("socket")
     return handle
+
+
+# ---- 停止收送 因為別的 thread 卡在 recv 時 這樣它會收到 0 然後自己結束 ----
+def socket_shutdown(handle: int, how: int = SD_BOTH) -> None:
+    if ws2.shutdown(handle, how) == SOCKET_ERROR:
+        raise_wsa_error("shutdown")
 
 
 # ---- 關閉 socket 因為跟 socket_create 是一對 ----

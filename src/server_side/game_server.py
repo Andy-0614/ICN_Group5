@@ -23,6 +23,7 @@ class GameServer:
         self.lock = threading.RLock()
         self.target = ""
         self.local_ip = ""
+        self.kickers: dict[str, Callable[[], None]] = {}
 
     def snapshot(self) -> dict:
         with self.lock:
@@ -42,6 +43,14 @@ class GameServer:
 
     def stop_round(self) -> None:
         self.run(self.game.stop)
+
+    # 讓所有人斷線 先送 kicked 再斷 因為要讓玩家知道為什麼斷線
+    def kick_all(self) -> None:
+        with self.lock:
+            for digest, kick in self.kickers.items():
+                self.out.send(digest, "kicked")
+                self.out.then(digest, kick)
+            terminal_log.info("server", f"kicked {len(self.kickers)} players")
 
     def deliver(self, events: list[Event]) -> None:
         for event in events:
@@ -81,7 +90,7 @@ class GameServer:
             self.run(self.game.guess, digest, cmd)
         return True
 
-    def attach(self, channel: Channel, addr: Addr) -> str | None:
+    def attach(self, channel: Channel, addr: Addr, kick: Callable[[], None]) -> str | None:
         terminal_log.info("server", f"{addr[0]}:{addr[1]} > {self.addr[0]}:{self.addr[1]} connected")
         digest = gen_id()
         with self.lock:
@@ -91,11 +100,13 @@ class GameServer:
                 send_event(channel, self.addr, addr, "duplicate", {})
                 return None
             self.out.add(digest, channel, addr)
+            self.kickers[digest] = kick
             self.deliver(events)
         return digest
 
     def detach(self, digest: str, addr: Addr) -> None:
         with self.lock:
+            self.kickers.pop(digest, None)
             outbox = self.out.remove(digest)
         if outbox is not None:
             outbox.flush()
@@ -105,7 +116,7 @@ class GameServer:
     # 處理使用者功能
     def on_connect(self, conn: MySocket, addr: Addr) -> None:
         with conn:
-            digest = self.attach(conn, addr)
+            digest = self.attach(conn, addr, conn.drop)
             if digest is None:
                 return
             try:

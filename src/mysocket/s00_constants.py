@@ -24,6 +24,7 @@ AF_INET = 2                  # 要用哪種地址 (2 代表使用 IPv4)
 SOCK_STREAM = 1              # 要用哪種傳法 (1 代表使用串流)
 IPPROTO_TCP = 6              # 要用哪種協定 (6 代表使用 TCP)
 SOCKET_ERROR = -1            # 大部分 function 失敗的時候 回覆 -1
+SD_BOTH = 2                  # shutdown 要停哪一邊 (2 代表收跟送都停)
 
 # ---- s03 port 跟 IP ----
 USHORT_MAX = 0xFFFF          # port 是 16 bit (最大 65535)

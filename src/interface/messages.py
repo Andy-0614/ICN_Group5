@@ -13,6 +13,7 @@ TEXT = {
     "cannot_watch": "finish your own guesses first",
     "not_playing": "you are not playing this round",
     "bye":         "you left",
+    "kicked":      "the server disconnected everyone\nconnect again to play",
     "connecting":  "connecting {target}",
     "bad_target":  "target should look like\n127.0.0.1:2026 or https://xxx.ngrok-free.app",
     "connect_error": "cannot connect to {target}",

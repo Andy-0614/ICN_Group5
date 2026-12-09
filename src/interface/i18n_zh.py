@@ -11,6 +11,7 @@ TEXT = {
     "cannot_watch":  "自己猜完才能看別人",
     "not_playing": "你現在沒有在這一場遊戲中",
     "bye":         "你已離開",
+    "kicked":      "伺服器讓所有人斷線了\n要玩請重新連線",
     "connecting":  "連線中 {target}",
     "bad_target":  "連線目標格式要像\n127.0.0.1:2026 或 https://xxx.ngrok-free.app",
     "connect_error": "連不上 {target}",
