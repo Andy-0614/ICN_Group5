@@ -16,7 +16,7 @@
   input { height: 44px; border: 1px solid __LINE__; border-radius: 10px; background: __BG__; color: __TEXT__; padding: 0 12px; font-size: 15px; font-family: inherit; }
   button { height: 48px; border: none; border-radius: 10px; background: __BOX__; color: __BOX_TEXT__; font-size: 17px; font-weight: 700; font-family: inherit; cursor: pointer; transition: transform 120ms ease-out; }
   button:active { transform: translateY(1px) scale(0.95); transition-duration: 70ms; }
-  @media (hover: hover) { button:hover { transform: scale(1.04); } }
+  @media (hover: hover) { button:hover { transform: scale(1.04); filter: brightness(0.95); } }
   @media (prefers-reduced-motion: reduce) { button, button:hover, button:active { transition: none; transform: none; } }
 </style>
 </head>

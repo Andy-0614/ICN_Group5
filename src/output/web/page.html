@@ -60,7 +60,7 @@
   .icon-btn svg, .key svg, .start svg { width: 28px; height: 28px; display: block; }
   .quit { font-size: 18px; padding: 4px; }
   .quit svg { width: var(--x-size); height: var(--x-size); }
-  .quit.armed { transform: scale(1.2); }
+  .quit.armed { color: var(--error); }
   .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
   .confirm-hint.armed { display: inline; }
   .lang-btn { position: absolute; top: 18px; left: 16px; z-index: 1; border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
@@ -93,7 +93,7 @@
   .title { font-size: 64px; font-weight: 700; }
   .lobby .server { color: var(--muted); font-size: 14px; margin-top: 12px; }
   .start { margin-top: 24px; width: 240px; height: 72px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; }
-  .start:disabled { outline: 2px dashed currentColor; outline-offset: -6px; cursor: default; }
+  .start:disabled { background: var(--box-disabled); color: var(--muted); cursor: default; }
   .start .icon { display: block; line-height: 0; }
   .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
   .start:disabled .icon, .start.done .icon { display: none; }
@@ -110,10 +110,10 @@
   .name-input { flex: 1; min-width: 0; font: 16px var(--font); text-align: center; padding: 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
   .name-save { font: 700 15px var(--font); padding: 0 16px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); cursor: pointer; }
   .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
-  /* 按鈕回饋 只動 transform 與文字 不改顏色 (andy-button) */
+  /* 按鈕回饋 按下縮小下沉 滑過放大 顏色變化沿用原本的 (使用者指定保留) */
   button, .box { transition: transform 120ms ease-out; }
   @media (hover: hover) {
-    button:not(:disabled):hover, .box:hover { transform: scale(1.04); }
+    button:not(:disabled):hover, .box:hover { transform: scale(1.04); filter: brightness(0.95); }
   }
   button:not(:disabled):active, .box:active, [data-pressed="true"] { transform: translateY(1px) scale(0.95); transition-duration: 70ms; }
   [data-state="error"] { animation: button-shake 240ms ease-out; }
@@ -136,7 +136,7 @@
   .watch-player { min-width: 52px; height: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); color: var(--text); font: 700 15px var(--font); cursor: pointer; padding: 0 10px; }
   .watch-player.won { color: var(--accent); }
   .watch-player.left, .watch-player.unfinished { color: var(--muted); }
-  .watch-player.selected { transform: scale(1.1); text-decoration: underline; }
+  .watch-player.selected { border-color: var(--player); }
   .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
   .watch-scroll td { font-size: 18px; }
   .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }

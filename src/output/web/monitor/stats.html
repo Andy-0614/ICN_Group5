@@ -4,15 +4,17 @@
   .stat { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
   .stat .label { color: var(--muted); font-size: 12px; }
   .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
-  .stat.answer { cursor: pointer; }
+  .stat.answer { cursor: pointer; transition: transform 120ms ease-out; }
+  .stat.answer:active { transform: translateY(1px) scale(0.97); transition-duration: 70ms; }
+  @media (prefers-reduced-motion: reduce) { .stat.answer, .stat.answer:active { transition: none; transform: none; } }
   .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: -10px 0 18px; }
   .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
   .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
   .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
   .buttons { display: flex; gap: 8px; }
   .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
-  .danger.armed { transform: scale(1.06); text-decoration: underline; }
-  .danger:disabled { outline: 2px dashed currentColor; outline-offset: -5px; cursor: default; }
+  .danger.armed { background: var(--error); color: #ffffff; }
+  .danger:disabled { opacity: 0.45; cursor: default; }
 </style>
 <section class="stats">
   <div class="stat"><div class="label" data-i18n="status"></div><div class="value" id="stat-status"></div></div>
