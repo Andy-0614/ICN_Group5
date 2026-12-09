@@ -124,8 +124,8 @@ def test_remove_flushes_last_message():
 
 def test_players_behind_same_ip_get_different_ids():
     server = GameServer()
-    first = server.attach(Recorder(), (LOOPBACK, 50001), lambda: None)
-    second = server.attach(Recorder(), (LOOPBACK, 50002), lambda: None)
+    first = server.attach(Recorder(), (LOOPBACK, 50001))
+    second = server.attach(Recorder(), (LOOPBACK, 50002))
     assert first and second and first != second
     assert len(server.game.user) == 2
 

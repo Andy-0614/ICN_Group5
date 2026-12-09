@@ -25,7 +25,7 @@ class LocalPlayer:
             if self.digest is not None:
                 return True
             self.state.reset(self.server.target)
-        digest = self.server.attach(self, self.addr, self.close)
+        digest = self.server.attach(self, self.addr)
         with self.lock:
             self.digest = digest
         return digest is not None
