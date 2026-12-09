@@ -3,11 +3,11 @@ from interface.types import Event
 EN, ZH = "en", "zh"
 
 TEXT = {
-    "welcome":     "connected\npress s when you are ready",
+    "welcome":     "connected\npress Ready (s) when you are ready",
     "lobby":       "ready {ready}/{connected}",
-    "ready":       "you are ready\nwaiting for others, press s again to cancel",
+    "ready":       "you are ready\nwaiting for others, press again to cancel",
     "unready":     "ready cancelled",
-    "forfeit":     "you left this round\npress r to rejoin before it ends",
+    "forfeit":     "you left this round\npress Rejoin (r) before it ends",
     "rejoin":      "back in the round, you are player {number}",
     "cannot_rejoin": "nothing to rejoin",
     "cannot_watch": "finish your own guesses first",
@@ -27,8 +27,8 @@ TEXT = {
     "too_fast":    "too fast\nwait {wait} s before guessing again",
     "win":         "you got it!",
     "someone_won": "player {number} got it!\n{winners}/{total} done, the rest can keep guessing",
-    "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress s when ready for the next round",
-    "stopped":     "the server stopped this round, answer {ans}\npress s when ready for the next round",
+    "round_end":   "round over, {winners}/{total} got it, answer {ans}\npress Ready (s) for the next round",
+    "stopped":     "the server stopped this round, answer {ans}\npress Ready (s) for the next round",
 }
 
 

@@ -22,7 +22,14 @@ def run() -> None:
         session.close()
         window.destroy()
 
-    window = AppWindow(on_action=lambda action: keys.on_action(action), default_target=session.default_target)
+    def on_action(action: str) -> None:
+        if action == "lang":
+            window.toggle_lang()
+            redraw()
+        else:
+            keys.on_action(action)
+
+    window = AppWindow(on_action=on_action, default_target=session.default_target)
     keys = AppInput(window.root, state,
                     on_submit=lambda text: in_background(session.send, text),
                     on_connect=lambda: in_background(session.connect, window.target_text()),

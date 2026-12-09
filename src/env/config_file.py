@@ -11,6 +11,7 @@ DEFAULTS = {
     "web_port": 5000,
     "server_web_port": 80,
     "last_target": "127.0.0.1:2026",
+    "lang": "zh",
 }
 REPLACE_RETRIES, REPLACE_WAIT_SECONDS = 20, 0.05
 

@@ -184,3 +184,13 @@ def test_watch_shows_history_after_finishing():
     assert [row["guess"] for row in events[0].info["history"]] == ["5678"]
     update = [e for e in game.guess("b", "5679") if e.kind == "watch" and e.to == "a"]
     assert [row["guess"] for row in update[0].info["history"]] == ["5679", "5678"]
+
+
+def test_watch_zero_hides_history():
+    game = new_game()
+    start_round(game)
+    game.guess("a", ANS)
+    game.guess("b", "5678")
+    game.watch("a", game.user["b"])
+    events = game.watch("a", 0)
+    assert events[0].info["number"] == 0 and events[0].info["history"] == []
