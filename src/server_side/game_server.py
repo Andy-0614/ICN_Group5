@@ -18,6 +18,7 @@ from output.net.net_sender import NetSender, send_event
 
 
 TICK_SECONDS = 1
+WATCH_PREFIX = "w"
 
 
 class GameServer:
@@ -155,6 +156,8 @@ class GameServer:
             self.run(self.game.start, digest)
         elif cmd.lower() == "x":
             self.run(self.game.forfeit, digest)
+        elif cmd.lower().startswith(WATCH_PREFIX) and cmd[len(WATCH_PREFIX):].isdigit():
+            self.run(self.game.watch, digest, int(cmd[len(WATCH_PREFIX):]))
         else:
             self.run(self.game.guess, digest, cmd)
         return True

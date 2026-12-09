@@ -23,7 +23,7 @@ class Clock:
 
 
 def kinds(events):
-    return [e.kind for e in events]
+    return [e.kind for e in events if e.kind != "watch"]
 
 
 def started_game(limit=LIMIT, players=("a", "b")):

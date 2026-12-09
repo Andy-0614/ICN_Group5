@@ -12,6 +12,7 @@ TEXT = {
     "not_entered": "press Enter (j) first\nthen Ready? (s) when you are ready",
     "forfeit":     "you left this round\npress Join round (j) to come back",
     "not_playing": "you are not playing this round",
+    "cannot_watch": "finish your own guesses first",
     "bye":         "you left",
     "connecting":  "connecting {target}",
     "bad_target":  "target should look like\n127.0.0.1:2026 or https://xxx.ngrok-free.app",

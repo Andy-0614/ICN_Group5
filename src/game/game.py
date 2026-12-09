@@ -32,6 +32,8 @@ class Game:
         self.names: dict[str, str] = {}
         self.offline: set[str] = set()
         self.entered: set[str] = set()
+        # 沒在猜的人正在看哪個編號的紀錄 0 代表還沒選
+        self.watching: dict[str, int] = {}
         self.ready: set[str] = set()
         self.playing: set[str] = set()
         self.on = False
@@ -47,19 +49,24 @@ class Game:
         if digest in self.user:
             return None
         self.user[digest] = 0
-        return [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby(),
-                self.board_event(digest)]
+        events = [Event(digest, "welcome", {"length": self.length, "on": self.on}), self._lobby(),
+                  self.board_event(digest)]
+        if self.on:
+            self.watching[digest] = 0
+            events.append(self._watch_event(digest))
+        return events
 
     # 使用者離開
     def leave(self, digest: str) -> list[Event]:
         self.user.pop(digest, None)
         self.names.pop(digest, None)
         self.offline.discard(digest)
+        self.watching.pop(digest, None)
         self.entered.discard(digest)
         self.ready.discard(digest)
         self.playing.discard(digest)
         self.rank.mark_left(digest)
-        return [self._lobby()] + self._check_round_end() + self._start_if_all_ready()
+        return [self._lobby()] + self._watch_events() + self._check_round_end() + self._start_if_all_ready()
 
     def forfeit(self, digest: str) -> list[Event]:
         if digest not in self.playing:
@@ -67,7 +74,8 @@ class Game:
         self.playing.discard(digest)
         self.user[digest] = 0
         self.rank.mark_left(digest)
-        return [Event(digest, "forfeit")] + self._check_round_end()
+        self.watching.setdefault(digest, 0)
+        return [Event(digest, "forfeit")] + self._watch_events() + self._check_round_end()
 
     def enter(self, digest: str) -> list[Event]:
         if self.on:
@@ -89,11 +97,12 @@ class Game:
             self.user[digest] = self.total
             self.rank.add(digest, self.total, self.names.get(digest, ""))
         self.playing.add(digest)
+        self.watching.pop(digest, None)
         info = {"number": self.user[digest], "total": self.total, "length": self.length,
                 "winners": self.winners, "first": self.first, "first_name": self.first_name, "rejoin": rejoin,
                 "remaining": self.remaining()}
         return [Event(ALL, "player_joined", {"number": self.user[digest], "total": self.total}),
-                Event(digest, "joined", info)]
+                Event(digest, "joined", info)] + self._watch_events()
 
     def start(self, digest: str) -> list[Event]:
         if self.on:
@@ -119,6 +128,7 @@ class Game:
         self.ready.clear()
         self.last_guess.clear()
         self.playing = set(players)
+        self.watching = {d: 0 for d in self.user if d not in self.playing}
         self.on = True
         self.ans = self.make_ans(self.length)
         self.winners = 0
@@ -131,7 +141,7 @@ class Game:
         self.warned = False
         return [Event(d, "start", {"number": self.user[d], "total": self.total, "length": self.length,
                                    "remaining": self.remaining()})
-                for d in players] + [self._lobby()]
+                for d in players] + [self._lobby()] + self._watch_events()
 
     # 本局剩下幾秒 不限時或沒有進行中的局回傳 0
     def remaining(self) -> int:
@@ -167,18 +177,21 @@ class Game:
             self.last_guess[digest] = self.clock()
         events = [Event(digest, "result", {"guess": val, "result": result})]
         if is_result(result):
-            self.rank.add_guess(digest)
+            self.rank.add_guess(digest, val, result)
         if result == f"{self.length}A0B":
             self.playing.discard(digest)
             self.winners += 1
             self.rank.mark_won(digest, self.winners)
             if not self.first:
                 self.first, self.first_name = self.user[digest], self.names.get(digest, "")
+            self.watching.setdefault(digest, 0)
             events.append(Event(digest, "win"))
             events.append(Event(ALL, "someone_won", {"number": self.user[digest], "name": self.names.get(digest, ""),
                                                      "winners": self.winners, "first": self.first,
                                                      "first_name": self.first_name, "total": self.total}))
             events += self._check_round_end()
+        if is_result(result) and self.on:
+            events += self._watch_events()
         return events
 
     def _cooldown_left(self, digest: str) -> float:
@@ -208,7 +221,28 @@ class Game:
         self.deadline = 0.0
         self.board.record_round(self.rank.all())
         return [Event(ALL, kind, {"winners": self.winners, "ans": self.ans, "total": self.total}),
-                self.board_event()]
+                self.board_event()] + self._watch_everyone()
+
+    # 沒在猜的人可以看別人的紀錄 猜完或退出的人才能看 不然會洩漏提示
+    def watch(self, digest: str, number: int) -> list[Event]:
+        if digest in self.playing:
+            return [Event(digest, "cannot_watch")]
+        self.watching[digest] = number
+        return [self._watch_event(digest)]
+
+    def _watch_event(self, digest: str) -> Event:
+        number = self.watching.get(digest, 0)
+        return Event(digest, "watch", {"number": number, "history": list(self.rank.history_of(number)),
+                                       "players": self.rank.players()})
+
+    def _watch_events(self) -> list[Event]:
+        return [self._watch_event(digest) for digest in self.watching if digest in self.user]
+
+    # 這一場結束 所有人都能回頭看大家的猜測過程
+    def _watch_everyone(self) -> list[Event]:
+        for digest in self.user:
+            self.watching.setdefault(digest, 0)
+        return self._watch_events()
 
     # 大廳顯示的累積排行 只送前幾名
     def board_event(self, to: str = ALL) -> Event:
@@ -233,7 +267,10 @@ class Game:
         if digest not in self.offline:
             return []
         self.offline.discard(digest)
-        return [Event(digest, "resumed", self._seat(digest)), self._lobby()]
+        events = [Event(digest, "resumed", self._seat(digest)), self._lobby()]
+        if digest in self.watching:
+            events.append(self._watch_event(digest))
+        return events
 
     # 重新連線時給 client 的完整狀態
     def _seat(self, digest: str) -> dict:

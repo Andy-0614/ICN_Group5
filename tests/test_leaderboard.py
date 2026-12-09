@@ -71,8 +71,8 @@ def test_round_end_updates_the_board_for_everyone():
     game = new_game()
     game.guess("a", ANS)
     events = game.force_end()
-    board = events[-1]
-    assert board.kind == "leaderboard" and board.to == "*"
+    board = next(e for e in events if e.kind == "leaderboard")
+    assert board.to == "*"
     assert [row["name"] for row in board.info["rows"]] == ["Andy"]
 
 

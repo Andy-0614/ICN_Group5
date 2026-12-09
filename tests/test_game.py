@@ -14,8 +14,9 @@ class Clock:
         return self.now
 
 
+# watch 事件是給旁觀的人看的更新 其他測試不關心 要看的測試自己查 events
 def kinds(events, to=None):
-    return [e.kind for e in events if to is None or e.to == to]
+    return [e.kind for e in events if e.kind != "watch" and (to is None or e.to == to)]
 
 
 def new_game(players=("a", "b"), delay=0, clock=None):
@@ -245,7 +246,7 @@ def test_force_end_reveals_answer_and_marks_unfinished():
     start_round(game)
     game.guess("a", ANS)
     events = game.force_end()
-    assert [(e.to, e.kind) for e in events] == [(ALL, "round_stopped"), (ALL, "leaderboard")]
+    assert [(e.to, e.kind) for e in events if e.kind != "watch"] == [(ALL, "round_stopped"), (ALL, "leaderboard")]
     assert events[0].info == {"winners": 1, "ans": ANS, "total": 2}
     assert not game.on and not game.playing
     assert [row["status"] for row in game.rank.rows()] == ["won", "unfinished"]
@@ -342,3 +343,62 @@ def test_leaving_clears_the_offline_mark():
     game.suspend("a")
     game.leave("a")
     assert "a" not in game.offline and game.restore("a") == []
+
+
+def watch_events(events, to):
+    return [e for e in events if e.kind == "watch" and e.to == to]
+
+
+def test_watch_shows_history_after_finishing():
+    game = new_game()
+    start_round(game)
+    assert kinds(game.watch("a", 2)) == ["cannot_watch"]
+    game.guess("a", ANS)
+    game.guess("b", "5678")
+    events = game.watch("a", game.user["b"])
+    assert events[0].kind == "watch"
+    assert [row["guess"] for row in events[0].info["history"]] == ["5678"]
+    update = watch_events(game.guess("b", "5679"), "a")
+    assert [row["guess"] for row in update[0].info["history"]] == ["5679", "5678"]
+
+
+def test_watch_zero_hides_history():
+    game = new_game()
+    start_round(game)
+    game.guess("a", ANS)
+    game.guess("b", "5678")
+    game.watch("a", game.user["b"])
+    events = game.watch("a", 0)
+    assert events[0].info["number"] == 0 and events[0].info["history"] == []
+
+
+def test_everyone_can_watch_after_the_round_ends():
+    game = new_game()
+    start_round(game)
+    game.guess("a", "5678")
+    events = game.force_end()
+    assert {e.to for e in watch_events(events, "a") + watch_events(events, "b")} == {"a", "b"}
+    assert [row["guess"] for row in game.watch("b", game.user["a"])[0].info["history"]] == ["5678"]
+
+
+def test_lobby_player_who_did_not_enter_can_watch_a_running_round():
+    game = new_game(players=("a", "b", "c"))
+    game.enter("a")
+    game.enter("b")
+    game.start("a")
+    events = game.start("b")
+    assert game.on and "c" not in game.playing
+    assert watch_events(events, "c")
+    game.guess("a", "5678")
+    assert [row["guess"] for row in game.watch("c", game.user["a"])[0].info["history"]] == ["5678"]
+
+
+def test_joining_the_running_round_stops_watching():
+    game = new_game(players=("a", "b", "c"))
+    game.enter("a")
+    game.enter("b")
+    game.start("a")
+    game.start("b")
+    assert "c" in game.watching
+    game.enter("c")
+    assert "c" not in game.watching and "c" in game.playing

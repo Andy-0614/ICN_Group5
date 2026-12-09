@@ -9,6 +9,7 @@ TEXT = {
     "not_entered": "要先進入遊戲\n才能準備",
     "forfeit":     "你已退出這一場\n按「加入戰局」可以再回到這場",
     "not_playing": "你現在沒有在這一場遊戲中",
+    "cannot_watch": "自己猜完才能看別人",
     "bye":         "你已離開",
     "connecting":  "連線中 {target}",
     "bad_target":  "連線目標格式要像\n127.0.0.1:2026 或 https://xxx.ngrok-free.app",

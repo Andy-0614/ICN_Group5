@@ -31,6 +31,9 @@ class ClientState:
     # 本局結束的時間 用本機的 monotonic 時鐘 0 代表不限時
     ends_at: float = 0.0
     leaderboard: list[dict] = field(default_factory=list)
+    watch_number: int = 0
+    watch_history: list[dict] = field(default_factory=list)
+    players: list[dict] = field(default_factory=list)
 
     def apply(self, kind: str, info: dict) -> None:
         if kind == "lobby":
@@ -44,6 +47,11 @@ class ClientState:
             return
         if kind == "leaderboard":
             self.leaderboard = list(info["rows"])
+            return
+        if kind == "watch":
+            self.watch_number = int(info["number"])
+            self.watch_history = list(info["history"])
+            self.players = list(info["players"])
             return
         self.notice_kind, self.notice_info = kind, info
         self.notice_id += 1
@@ -72,6 +80,7 @@ class ClientState:
             self.round += 1
             self.winners, self.first, self.first_name = 0, 0, ""
             self.history = []
+            self.watch_number, self.watch_history, self.players = 0, [], []
             self.set_remaining(info)
         elif kind == "joined":
             self.number = int(info["number"])
@@ -81,6 +90,7 @@ class ClientState:
             self.first = int(info["first"])
             self.first_name = str(info.get("first_name", ""))
             self.on, self.won, self.entered, self.ready = True, False, False, False
+            self.watch_number, self.watch_history, self.players = 0, [], []
             self.set_remaining(info)
             if not info.get("rejoin"):
                 self.round += 1
@@ -129,6 +139,11 @@ class ClientState:
     def playing(self) -> bool:
         return self.on and self.number > 0 and self.connected and not self.closed
 
+    # 自己猜完 退出 沒進這一場 或這一場結束了 就可以看別人
+    @property
+    def watching(self) -> bool:
+        return self.online and bool(self.players) and (self.won or self.number == 0)
+
     @property
     def online(self) -> bool:
         return self.connected and not self.closed
@@ -139,4 +154,5 @@ class ClientState:
         self.notice_id = notice_id
 
     def to_dict(self) -> dict:
-        return asdict(self) | {"playing": self.playing, "online": self.online, "remaining": self.remaining}
+        return asdict(self) | {"playing": self.playing, "online": self.online, "remaining": self.remaining,
+                                 "watching": self.watching}

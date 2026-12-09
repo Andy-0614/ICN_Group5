@@ -25,6 +25,10 @@ CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
 CONFIRM_GAP = 8
 HELP_SIZE, HELP_GAP = 24, 14
 RULES_W, RULES_H, RULES_BUTTON_H = 340, 280, 56
+CHIP_W, CHIP_H, CHIP_GAP, CHIPS_PER_ROW = 56, 34, 8, 6
+WATCH_ROW = 30
+WATCH_COLUMNS = (WIDTH / 2 - 110, WIDTH / 2, WIDTH / 2 + 110)
+WATCH_TOP_LOBBY, SWITCH_Y, BOTTOM_PAD = 490, HEIGHT - 32, 16
 LOBBY_TOP = 340
 NAME_ROW = (70, 280, 220, 72, 40)
 BOARD_TOP, BOARD_ROW = 512, 26
@@ -159,16 +163,64 @@ class AppWindow:
             self._lobby_button(LOBBY_TOP, theme.BOX, theme.BOX_TEXT, "log-in", ui("enter", self.lang), "cmd:j")
         self.paint.text(WIDTH / 2, LOBBY_TOP + LOBBY_BUTTON[1] + 20, labels["notice"], 14, theme.MUTED,
                         anchor="n", max_width=WIDTH - 2 * PAD)
-        self._draw_board(state)
+        if not state.watching:
+            self._draw_board(state, BOARD_TOP)
+            return
+        chips_bottom = self._draw_watch(state, WATCH_TOP_LOBBY)
+        if not state.watch_number:
+            self._draw_board(state, chips_bottom + 16)
+
+    # 猜完 退出 沒進這一場或這一場結束的人 點玩家編號 看那個人猜了什麼 回傳排完玩家編號按鈕的下緣
+    def _draw_watch(self, state: ClientState, top: float) -> float:
+        hint = ui("watch_title", self.lang, number=state.watch_number) if state.watch_number \
+            else ui("watch_hint", self.lang)
+        self.paint.text(WIDTH / 2, top, hint, 12, theme.MUTED)
+        chips_bottom = self._draw_watch_chips(state, top + 18)
+        if state.watch_number:
+            self._draw_watch_history(state, chips_bottom + 16)
+        return chips_bottom
+
+    def _draw_watch_chips(self, state: ClientState, top: float) -> float:
+        count = len(state.players)
+        for index, player in enumerate(state.players):
+            row, column = index // CHIPS_PER_ROW, index % CHIPS_PER_ROW
+            in_row = min(CHIPS_PER_ROW, count - row * CHIPS_PER_ROW)
+            left = (WIDTH - in_row * CHIP_W - (in_row - 1) * CHIP_GAP) / 2
+            x, y = left + column * (CHIP_W + CHIP_GAP), top + row * (CHIP_H + CHIP_GAP)
+            is_selected = player["number"] == state.watch_number
+            ink = theme.TEXT
+            if player["status"] == "won":
+                ink = theme.ACCENT
+            elif player["status"] in ("left", "unfinished"):
+                ink = theme.MUTED
+            tag = self.paint.new_tag()
+            self.paint.rect(x, y, CHIP_W, CHIP_H, theme.BOX if is_selected else theme.PANEL, tag, radius=10)
+            label = player.get("name") or ui("number_short", self.lang, number=player["number"])
+            self.paint.text(x + CHIP_W / 2, y + CHIP_H / 2, label, 15, ink, bold=True, tag=tag, max_width=CHIP_W - 8)
+            # 再點一次同一個編號就隱藏
+            self.paint.bind(tag, f"watch:{0 if is_selected else player['number']}")
+        rows = (count + CHIPS_PER_ROW - 1) // CHIPS_PER_ROW
+        return top + rows * (CHIP_H + CHIP_GAP)
+
+    def _draw_watch_history(self, state: ClientState, top: float) -> None:
+        max_rows = int((HEIGHT - BOTTOM_PAD - top) // WATCH_ROW)
+        win_result = f"{state.length}A0B"
+        for row, item in enumerate(state.watch_history[:max_rows]):
+            y = top + row * WATCH_ROW
+            color = theme.ACCENT if item["result"] == win_result else theme.TEXT
+            self.paint.text(WATCH_COLUMNS[0], y, str(item["n"]), 13, theme.MUTED)
+            self.paint.text(WATCH_COLUMNS[1], y, item["guess"], 18, color, bold=True)
+            self.paint.text(WATCH_COLUMNS[2], y, item["result"], 18, color, bold=True)
 
     # 大廳的累積排行 自己的名字用玩家色標出來
-    def _draw_board(self, state: ClientState) -> None:
+    def _draw_board(self, state: ClientState, top: float) -> None:
         if not state.leaderboard:
             return
-        self.paint.text(WIDTH / 2, BOARD_TOP, ui("leaderboard", self.lang), 13, theme.MUTED)
+        self.paint.text(WIDTH / 2, top, ui("leaderboard", self.lang), 13, theme.MUTED)
         place_x, name_x, solved_x, average_x, best_x = BOARD_COLUMNS
-        for index, row in enumerate(state.leaderboard):
-            y = BOARD_TOP + (index + 1) * BOARD_ROW
+        max_rows = int((HEIGHT - BOTTOM_PAD - top) // BOARD_ROW) - 1
+        for index, row in enumerate(state.leaderboard[:max_rows]):
+            y = top + (index + 1) * BOARD_ROW
             me = bool(state.name) and row["name"].casefold() == state.name.casefold()
             ink = theme.PLAYER if me else theme.TEXT
             self.paint.text(place_x, y, f"{row['place']}.", 14, ink, anchor="e", bold=me)
@@ -225,6 +277,10 @@ class AppWindow:
         self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
         self.paint.text(WIDTH / 2, 211, labels["notice"], 20, theme.WARN, bold=True, max_width=WIDTH - 2 * PAD)
+        if state.watching:
+            self._draw_watch(state, KEY_TOP)
+            self.paint.icon_button(WIDTH / 2, SWITCH_Y, "notebook-text", 28, theme.TEXT, "view:note")
+            return
         for index in range(9):
             digit = str(index + 1)
             self._key(index % 3, index // 3, f"digit:{digit}", text=digit)

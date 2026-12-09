@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -9,6 +9,7 @@ class PlayerRecord:
     order: int = 0
     left: bool = False
     unfinished: bool = False
+    history: list[dict] = field(default_factory=list)
 
     @property
     def status(self) -> str:
@@ -42,8 +43,21 @@ class Rank:
         record.left = False
         return record.number
 
-    def add_guess(self, digest: str) -> None:
-        self.records[digest].guesses += 1
+    def add_guess(self, digest: str, guess: str = "", result: str = "") -> None:
+        record = self.records[digest]
+        record.guesses += 1
+        record.history.insert(0, {"n": record.guesses, "guess": guess, "result": result})
+
+    # 給觀看的人看 某個編號玩家的猜測紀錄 最新的在最上面
+    def history_of(self, number: int) -> list[dict]:
+        for record in self.records.values():
+            if record.number == number:
+                return record.history
+        return []
+
+    def players(self) -> list[dict]:
+        records = sorted(self.records.values(), key=lambda r: r.number)
+        return [{"number": r.number, "name": r.name, "status": r.status, "guesses": r.guesses} for r in records]
 
     def mark_won(self, digest: str, order: int) -> None:
         self.records[digest].order = order

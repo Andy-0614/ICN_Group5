@@ -113,6 +113,23 @@
   @media (hover: hover) {
     .key:hover, .icon-btn:hover, .mark:hover, .start:not(:disabled):hover { filter: brightness(0.95); }
   }
+  .watch { display: none; flex-direction: column; width: 100%; margin-top: 12px; }
+  .app.watching .watch { display: flex; }
+  #keypad-view .watch { flex: 1; min-height: 0; }
+  .app.watching #keypad-view .keys { display: none; }
+  .app.watching #keypad-view .notice { flex: none; }
+  .watch-hint { color: var(--muted); font-size: 12px; text-align: center; }
+  .watch-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .watch-player { min-width: 52px; height: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); color: var(--text); font: 700 15px var(--font); cursor: pointer; padding: 0 10px; }
+  .watch-player.won { color: var(--accent); }
+  .watch-player.left, .watch-player.unfinished { color: var(--muted); }
+  .watch-player.selected { border-color: var(--player); }
+  .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
+  .watch-scroll td { font-size: 18px; }
+  .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
+  #lobby-view .watch-scroll { display: none; flex: none; max-height: 34dvh; }
+  #lobby-view .watch.picked .watch-scroll { display: block; }
+  .app.picking #lobby-board { display: none; }
   .hidden { display: none !important; }
 
   @media (max-width: 480px) {
@@ -168,6 +185,16 @@
       <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
     </button>
     <div class="notice" data-label="notice"></div>
+    <div class="watch">
+      <div class="watch-hint"></div>
+      <div class="watch-players"></div>
+      <div class="watch-scroll">
+        <table>
+          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
+          <tbody class="watch-history"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="lobby-board" id="lobby-board">
       <div class="board-title" data-i18n="leaderboard"></div>
       <table><tbody id="board-rows"></tbody></table>
@@ -220,6 +247,16 @@
       <button class="key" data-digit="7">7</button><button class="key" data-digit="8">8</button><button class="key" data-digit="9">9</button>
       <button class="key" data-digit="0">0</button>
       <button class="key send" data-submit data-i18n-title="submit">__ICON_send__</button>
+    </div>
+    <div class="watch">
+      <div class="watch-hint"></div>
+      <div class="watch-players"></div>
+      <div class="watch-scroll">
+        <table>
+          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
+          <tbody class="watch-history"></tbody>
+        </table>
+      </div>
     </div>
     <div class="bar switch-view">
       <button class="icon-btn" data-view="note" data-i18n-title="note_view">__ICON_notebook-text__</button>
@@ -395,6 +432,37 @@
     });
   }
 
+  const WATCH_STATUS_KEY = { playing: "watch_playing", won: "watch_won", left: "watch_left", unfinished: "watch_unfinished" };
+
+  function renderWatch(panel) {
+    const players = state.players || [];
+    syncChildren(panel.querySelector(".watch-players"), players.length, () => element("button", "watch-player"))
+      .forEach((chip, i) => {
+        const player = players[i];
+        chip.className = "watch-player " + player.status + (player.number === state.watch_number ? " selected" : "");
+        chip.dataset.watch = player.number;
+        chip.textContent = player.name || t("number_short", { number: player.number });
+        chip.title = t("chip_title", { status: t(WATCH_STATUS_KEY[player.status]), guesses: player.guesses });
+      });
+    const history = state.watch_history || [];
+    const rows = syncChildren(panel.querySelector(".watch-history"), history.length, () => {
+      const row = element("tr", "");
+      row.append(element("td", "n"), element("td", ""), element("td", ""));
+      return row;
+    });
+    const winResult = state.length + "A0B";
+    history.forEach((item, index) => {
+      const cells = rows[index].children;
+      cells[0].textContent = item.n;
+      cells[1].textContent = item.guess;
+      cells[2].textContent = item.result;
+      cells[1].className = cells[2].className = item.result === winResult ? "win" : "";
+    });
+    panel.classList.toggle("picked", state.watch_number > 0);
+    panel.querySelector(".watch-hint").textContent =
+      state.watch_number ? t("watch_title", { number: state.watch_number }) : t("watch_hint");
+  }
+
   function renderHistory() {
     const winResult = state.length + "A0B";
     const rows = syncChildren(document.getElementById("history"), state.history.length, () => {
@@ -459,6 +527,9 @@
     renderStartButton();
     renderBoard();
     renderConfirm();
+    document.querySelectorAll(".watch").forEach(renderWatch);
+    document.getElementById("app").classList.toggle("watching", Boolean(state.watching));
+    document.getElementById("app").classList.toggle("picking", Boolean(state.watching) && state.watch_number > 0);
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);
     document.getElementById("rules").classList.toggle("hidden", !rulesOpen);
@@ -535,6 +606,11 @@
     if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
+    if (target.dataset.watch) {
+      // 再點一次同一個編號就隱藏
+      const number = Number(target.dataset.watch);
+      return send("w" + (number === state.watch_number ? 0 : number));
+    }
     if ("langToggle" in target.dataset) return toggleLang();
     if ("saveName" in target.dataset) return saveName();
     if ("submit" in target.dataset) return submit();
