@@ -18,6 +18,22 @@
   h1 { margin: 0; font-size: 28px; }
   .title-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
   .lang-btn { border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
+  /* 按鈕回饋 只動 transform 與文字 不改顏色 (andy-button) */
+  button, .box { transition: transform 120ms ease-out; }
+  @media (hover: hover) {
+    button:not(:disabled):hover, .box:hover { transform: scale(1.04); }
+  }
+  button:not(:disabled):active, .box:active, [data-pressed="true"] { transform: translateY(1px) scale(0.95); transition-duration: 70ms; }
+  [data-state="error"] { animation: button-shake 240ms ease-out; }
+  @keyframes button-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, .box, button:not(:disabled):hover, button:not(:disabled):active, .box:hover, .box:active, [data-pressed="true"] { transition: none; transform: none; }
+    [data-state="error"] { animation: none; }
+  }
   @media (max-width: 900px) {
     body { place-items: start center; }
     .monitor { grid-template-columns: 1fr; padding: 16px; gap: 24px; min-height: 100dvh; }
@@ -50,6 +66,28 @@
   function isArmed(key) {
     return (armedUntil[key] || 0) > Date.now();
   }
+  // 按鈕回饋 抖動 按下動畫 文字還原 連點時先清掉舊計時器 不疊加
+  const SHAKE_MS = 240, PULSE_MS = 100, FLASH_MS = 1500;
+  function shake(el) {
+    el.dataset.state = "";
+    void el.offsetWidth;
+    el.dataset.state = "error";
+    clearTimeout(el.shakeTimer);
+    el.shakeTimer = setTimeout(() => delete el.dataset.state, SHAKE_MS);
+  }
+  function pulse(el) {
+    if (!el) return;
+    el.dataset.pressed = "true";
+    clearTimeout(el.pulseTimer);
+    el.pulseTimer = setTimeout(() => delete el.dataset.pressed, PULSE_MS);
+  }
+  function flashText(el, key) {
+    if (!el) return;
+    clearTimeout(el.flashTimer);
+    el.textContent = t(key);
+    el.flashTimer = setTimeout(() => (el.textContent = t(el.dataset.i18n)), FLASH_MS);
+  }
+
   function confirmTap(key, action) {
     if (isArmed(key)) {
       delete armedUntil[key];

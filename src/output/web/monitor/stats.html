@@ -11,8 +11,8 @@
   .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
   .buttons { display: flex; gap: 8px; }
   .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
-  .danger.armed { background: var(--error); color: #ffffff; }
-  .danger:disabled { opacity: 0.45; cursor: default; }
+  .danger.armed { transform: scale(1.06); text-decoration: underline; }
+  .danger:disabled { outline: 2px dashed currentColor; outline-offset: -5px; cursor: default; }
 </style>
 <section class="stats">
   <div class="stat"><div class="label" data-i18n="status"></div><div class="value" id="stat-status"></div></div>
@@ -39,6 +39,7 @@
   }
   function saveLimit() {
     postAction("time_limit", { minutes: limitInput.value });
+    flashText(document.getElementById("save-limit"), "saved");
     limitInput.blur();
   }
   document.getElementById("save-limit").addEventListener("click", saveLimit);

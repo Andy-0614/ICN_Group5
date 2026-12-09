@@ -13,6 +13,8 @@ from output.app_icon import APP_SIZES, app_icon
 
 
 CLICK_SLOP, SWIPE_PX = 10, 60
+# 按下去往下沉 2 px 放開回彈 只動位置不改顏色
+PRESS_DROP = 2
 ICON_SCALE, ICON_GAP = 1.2, 0.5
 TEXT_ALIGN = {"w": "left", "e": "right"}
 
@@ -36,7 +38,9 @@ class Painter:
         self.photos: dict[tuple, ImageTk.PhotoImage] = {}
         self.tags = count()
         self.press = (0, 0)
+        self.pressed_tag = ""
         canvas.bind("<ButtonPress-1>", self._remember_press)
+        canvas.bind("<ButtonRelease-1>", self._release_press, add="+")
 
     def _remember_press(self, event: tk.Event) -> None:
         self.press = (event.x, event.y)
@@ -49,7 +53,18 @@ class Painter:
             dx, dy = self.drag(event)
             if abs(dx) >= SWIPE_PX and abs(dx) > abs(dy):
                 callback()
-        self.canvas.bind("<ButtonRelease-1>", release)
+        self.canvas.bind("<ButtonRelease-1>", release, add="+")
+
+    def _sink(self, tag: str) -> None:
+        self._release_press()
+        self.canvas.move(tag, 0, PRESS_DROP)
+        self.pressed_tag = tag
+
+    def _release_press(self, _: tk.Event | None = None) -> None:
+        if not self.pressed_tag:
+            return
+        self.canvas.move(self.pressed_tag, 0, -PRESS_DROP)
+        self.pressed_tag = ""
 
     def _click(self, event: tk.Event, action: str) -> None:
         dx, dy = self.drag(event)
@@ -98,6 +113,7 @@ class Painter:
         return f"item{next(self.tags)}"
 
     def bind(self, tag: str, action: str) -> None:
+        self.canvas.tag_bind(tag, "<ButtonPress-1>", lambda _: self._sink(tag))
         self.canvas.tag_bind(tag, "<ButtonRelease-1>", lambda event: self._click(event, action))
         self.canvas.tag_bind(tag, "<Enter>", lambda _: self.canvas.config(cursor="hand2"))
         self.canvas.tag_bind(tag, "<Leave>", lambda _: self.canvas.config(cursor=""))

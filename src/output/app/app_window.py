@@ -84,7 +84,7 @@ class AppWindow:
             self.root.after_cancel(self._after)
         self.root.destroy()
 
-    def render(self, state: ClientState, typed: str, view: str, marks: list[list[int]],
+    def render(self, state: ClientState, typed: list[str], view: str, marks: list[list[int]],
                armed: frozenset[str] = frozenset(), rules_open: bool = False) -> None:
         self.canvas.delete("all")
         labels = header_labels(state, self.lang)
@@ -264,7 +264,7 @@ class AppWindow:
         self.paint.text(WIDTH / 2, 60, labels["timer"], 15, theme.ERROR if urgent else theme.TEXT, bold=True)
         self.paint.text(WIDTH - PAD, 60, labels["winners"], 15, theme.TEXT, anchor="e")
 
-    def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: str,
+    def _draw_note_view(self, state: ClientState, labels: dict[str, str], typed: list[str],
                         marks: list[list[int]]) -> None:
         self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
@@ -273,7 +273,7 @@ class AppWindow:
         self._history(bottom + 84, state)
         self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "keyboard", 28, theme.TEXT, "view:keypad")
 
-    def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: str) -> None:
+    def _draw_keypad_view(self, state: ClientState, labels: dict[str, str], typed: list[str]) -> None:
         self._draw_header(labels, 0 < state.remaining <= WARNING_SECONDS)
         self._digit_boxes(84, state.length, typed, height=84)
         self.paint.text(WIDTH / 2, 211, labels["notice"], 20, theme.WARN, bold=True, max_width=WIDTH - 2 * PAD)
@@ -288,17 +288,18 @@ class AppWindow:
         self._key(1, 3, "submit", icon="send", color=theme.ACCENT, span=2)
         self.paint.icon_button(WIDTH / 2, HEIGHT - 32, "notebook-text", 28, theme.TEXT, "view:note")
 
-    def _digit_boxes(self, top: int, length: int, typed: str, height: int) -> None:
+    # 點哪一格就清掉那一格
+    def _digit_boxes(self, top: int, length: int, typed: list[str], height: int) -> None:
         size = int(min(BOX_MAX, (WIDTH - 2 * PAD - BOX_GAP * (length - 1)) / length))
         left = (WIDTH - size * length - BOX_GAP * (length - 1)) / 2
         duplicates = duplicate_positions(typed)
-        tag = self.paint.new_tag()
         for index in range(length):
+            tag = self.paint.new_tag()
             x = left + index * (size + BOX_GAP)
             self.paint.rect(x, top, size, height, theme.ERROR if index in duplicates else theme.BOX, tag)
-            if index < len(typed):
+            if index < len(typed) and typed[index]:
                 self.paint.text(x + size / 2, top + height / 2, typed[index], 44, theme.BOX_TEXT, bold=True, tag=tag)
-        self.paint.bind(tag, "backspace")
+            self.paint.bind(tag, f"slot:{index}")
 
     def _history(self, top: float, state: ClientState) -> None:
         for x, title in zip(HISTORY_COLUMNS, ("guess", "1a2b")):

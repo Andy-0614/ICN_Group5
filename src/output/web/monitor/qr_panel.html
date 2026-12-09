@@ -23,10 +23,12 @@
   document.getElementById("qr-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const input = document.getElementById("qr-input");
+    const button = event.target.querySelector("button");
     const target = input.value.trim();
-    if (!target) return;
+    if (!target) return shake(button);
     await fetch(api("target"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
     input.value = "";
+    flashText(button, "updated");
     poll();
   });
   renderers.push((data) => {
