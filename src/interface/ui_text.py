@@ -60,6 +60,10 @@ UI = {
         "rules_title":    "遊戲規則",
         "rules_body":     "猜出 {length} 位不重複的數字\nA：數字對 位置也對\nB：數字對 但位置不對\n例如 答案 1234 猜 1243 是 2A2B\n猜到 {length}A0B 就贏了",
         "rules_close":    "知道了",
+        "m_login_title":  "1A2B Monitor 登入",
+        "m_login_hint":   "輸入 .env 裡的 server_token",
+        "m_login":        "登入",
+        "m_wrong_token":  "token 不對",
     },
     EN: {
         "lang_button":    "中文",
@@ -116,6 +120,10 @@ UI = {
         "rules_title":    "How to play",
         "rules_body":     "Guess {length} different digits\nA: right digit, right place\nB: right digit, wrong place\nExample: answer 1234, guess 1243 is 2A2B\nGet {length}A0B to win",
         "rules_close":    "Got it",
+        "m_login_title":  "1A2B Monitor login",
+        "m_login_hint":   "Enter server_token from .env",
+        "m_login":        "Log in",
+        "m_wrong_token":  "Wrong token",
     },
 }
 

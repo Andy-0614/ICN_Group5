@@ -18,14 +18,19 @@ def build_monitor_page() -> str:
     for name in SECTIONS:
         page = page.replace(f"__SECTION_{name}__", (FOLDER / f"{name}.html").read_text(encoding="utf-8"))
     page = page.replace("__STATUS__", json.dumps(STATUS, ensure_ascii=False))
-    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__DEFAULT_LANG__", DEFAULT_LANG)
-    page = page.replace("__ICON_globe__", icon_svg("globe"))
+    return fill_colors(fill_i18n(page))
+
+
+# message 是 ui_text 的 key 空字串代表沒有錯誤
+def build_login_page(message: str = "") -> str:
+    page = (FOLDER / "login.html").read_text(encoding="utf-8")
+    page = fill_i18n(page).replace("__MESSAGE__", escape(message))
     return fill_colors(page)
 
 
-def build_login_page(message: str = "") -> str:
-    page = (FOLDER / "login.html").read_text(encoding="utf-8")
-    return fill_colors(page).replace("__MESSAGE__", escape(message))
+def fill_i18n(page: str) -> str:
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__DEFAULT_LANG__", DEFAULT_LANG)
+    return page.replace("__ICON_globe__", icon_svg("globe"))
 
 
 def build_auto_login(action: str, token: str) -> str:

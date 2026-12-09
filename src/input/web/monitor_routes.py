@@ -6,7 +6,8 @@ from flask import Flask, Response, abort, jsonify, redirect, request
 COOKIE = "monitor_token"
 LOGIN_PATH = "/monitor/login"
 UNAUTHORIZED, FORBIDDEN, SEE_OTHER = 401, 403, 303
-WRONG_TOKEN = "token 不對"
+# 錯誤訊息用 ui_text 的 key 由登入頁依語言顯示
+WRONG_TOKEN = "m_wrong_token"
 
 
 def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], token: str,
