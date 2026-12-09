@@ -24,16 +24,19 @@ def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = DEFAUL
         paint.text(x + 14, TOP + 54, value, 20, theme.TEXT, anchor="w", bold=True, tag=tag, max_width=CARD_W - 24)
         if action:
             paint.bind(tag, action)
-    draw_admin_button(paint, LEFT, ui("m_stop", lang), "stop_round" if data["on"] else "",
-                      theme.ERROR, theme.BOX_TEXT)
-    draw_admin_button(paint, LEFT + STOP_W + GAP, ui("m_kick", lang), "kick_all" if data["connected"] else "",
+    # 遊戲沒在進行時 不顯示停止按鈕 斷線按鈕佔滿整排
+    kick_left, kick_width = LEFT, ADMIN_W
+    if data["on"]:
+        draw_admin_button(paint, LEFT, STOP_W, ui("m_stop", lang), "stop_round", theme.ERROR, theme.BOX_TEXT)
+        kick_left, kick_width = LEFT + STOP_W + GAP, STOP_W
+    draw_admin_button(paint, kick_left, kick_width, ui("m_kick", lang), "kick_all" if data["connected"] else "",
                       theme.PANEL, theme.ERROR)
 
 
 # 沒有 action 時畫成灰色 不能按
-def draw_admin_button(paint: Painter, left: float, text: str, action: str, fill: str, ink: str) -> None:
+def draw_admin_button(paint: Painter, left: float, width: float, text: str, action: str, fill: str, ink: str) -> None:
     tag = paint.new_tag()
-    paint.rect(left, STOP_TOP, int(STOP_W), STOP_H, fill if action else theme.PANEL, tag)
-    paint.text(left + STOP_W / 2, STOP_TOP + STOP_H / 2, text, 15, ink if action else theme.MUTED, bold=True, tag=tag)
+    paint.rect(left, STOP_TOP, int(width), STOP_H, fill if action else theme.PANEL, tag)
+    paint.text(left + width / 2, STOP_TOP + STOP_H / 2, text, 15, ink if action else theme.MUTED, bold=True, tag=tag)
     if action:
         paint.bind(tag, action)

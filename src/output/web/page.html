@@ -96,7 +96,7 @@
   .watch { display: none; flex-direction: column; flex: 1; min-height: 0; width: 100%; margin-top: 12px; }
   .app.watching .watch { display: flex; }
   .app.watching #keypad-view .keys { display: none; }
-  .app.watching #keypad-view .notice { flex: 0; }
+  .app.watching #keypad-view .notice { flex: none; }
   .watch-hint { color: var(--muted); font-size: 12px; text-align: center; }
   .watch-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
   .watch-player { min-width: 52px; height: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); color: var(--text); font: 700 15px var(--font); cursor: pointer; padding: 0 10px; }
@@ -108,6 +108,10 @@
   .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
   .lang-btn { position: absolute; top: 16px; left: 16px; height: 32px; padding: 0 10px; border: none; border-radius: 8px; background: var(--panel); color: var(--muted); font: 700 13px var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
   .lang-btn svg { width: 16px; height: 16px; display: block; }
+  .title-actions { display: flex; align-items: center; gap: 2px; }
+  .help svg { width: 24px; height: 24px; }
+  .corner-help { position: absolute; top: 12px; right: 12px; }
+  .rules-body { white-space: pre-line; line-height: 1.8; font-size: 15px; margin-bottom: 6px; }
   .hidden { display: none !important; }
 
   @media (max-width: 480px) {
@@ -128,6 +132,7 @@
   <div id="connect-view" class="view lobby">
     <div class="title">1A2B</div>
     <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
+    <button class="icon-btn help corner-help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
     <div class="connect-label" data-i18n="connect_label"></div>
     <input class="target-input" id="target" autocomplete="off" spellcheck="false">
     <button class="start" data-connect data-i18n="connect"></button>
@@ -136,6 +141,7 @@
 
   <div id="lobby-view" class="view lobby hidden">
     <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
+    <button class="icon-btn help corner-help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>
@@ -159,7 +165,10 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
+        <div class="title-actions">
+          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+          <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
+        </div>
       </div>
       <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
     </div>
@@ -182,7 +191,10 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
+        <div class="title-actions">
+          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+          <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
+        </div>
       </div>
       <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
     </div>
@@ -208,6 +220,14 @@
     <div class="bar switch-view">
       <button class="icon-btn" data-view="note" data-i18n-title="note_title">__ICON_notebook-text__</button>
       <span class="switch-hint" data-i18n="to_note"></span>
+    </div>
+  </div>
+
+  <div id="rules" class="menu hidden" data-rules="close">
+    <div class="menu-panel">
+      <div class="menu-title" data-i18n="rules_title"></div>
+      <div class="rules-body" id="rules-body"></div>
+      <button class="menu-btn stay" data-rules="close" data-i18n="rules_close"></button>
     </div>
   </div>
 
@@ -252,6 +272,7 @@
   let typed = newSlots(4);
   let view = DEFAULT_VIEW;
   let menuOpen = false;
+  let rulesOpen = false;
   let marks = newMarks(4);
 
   function newSlots(length) {
@@ -306,6 +327,11 @@
     if (!state.playing || !isFull()) return;
     if (!duplicatePositions(typed).size) send(typed.join(""));
     typed = newSlots(state.length);
+    render();
+  }
+
+  function setRules(open) {
+    rulesOpen = open;
     render();
   }
 
@@ -459,7 +485,9 @@
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);
     if (!state.playing) menuOpen = false;
-    document.getElementById("menu").classList.toggle("hidden", !menuOpen);
+    document.getElementById("menu").classList.toggle("hidden", !menuOpen || rulesOpen);
+    document.getElementById("rules").classList.toggle("hidden", !rulesOpen);
+    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
     for (const name of ["connect", "lobby", "note", "keypad"]) {
       document.getElementById(name + "-view").classList.toggle("hidden", current !== name);
     }
@@ -480,7 +508,7 @@
     const dx = x - press.x;
     const dy = y - press.y;
     press = null;
-    if (state.playing && !menuOpen && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+    if (state.playing && !menuOpen && !rulesOpen && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       switchView(view === "note" ? "keypad" : "note");
       return true;
     }
@@ -522,6 +550,8 @@
 
   function activate(target) {
     if (target.disabled || !stillThere(target)) return;
+    if (target.dataset.rules) return setRules(target.dataset.rules === "open");
+    if (rulesOpen) return;
     if (target.dataset.menu) return setMenu(target.dataset.menu === "open");
     if (menuOpen && !target.dataset.cmd) return;
     if (target.dataset.slot !== undefined) return clearSlot(Number(target.dataset.slot));
@@ -544,6 +574,10 @@
   }
 
   document.addEventListener("keydown", (event) => {
+    if (rulesOpen) {
+      if (event.key === "Escape" || event.key === "Enter") setRules(false);
+      return;
+    }
     if (event.target.id === "target") {
       if (event.key === "Enter") connect();
       return;

@@ -21,6 +21,7 @@ class AppInput:
         self.digits = DigitSlots(state.length)
         self.view = DEFAULT_VIEW
         self.menu = ""
+        self.rules = False
         self.marks = new_marks(state.length)
         self.taps = MarkTaps()
         self.guard = LobbyGuard()
@@ -29,6 +30,10 @@ class AppInput:
 
     def on_key(self, event: tk.Event) -> None:
         if isinstance(event.widget, tk.Entry):
+            return
+        if self.rules:
+            if event.keysym in ("Escape", "Return"):
+                self.set_rules(False)
             return
         if event.keysym == "Escape" and self.menu_open:
             self.close_menu()
@@ -47,13 +52,18 @@ class AppInput:
             self.submit()
 
     def toggle_view(self, _: tk.Event) -> str:
-        if not self.state.playing or self.menu_open:
+        if not self.state.playing or self.menu_open or self.rules:
             return "break"
         self.switch("keypad" if self.view == "note" else "note")
         return "break"
 
     def on_action(self, action: str) -> None:
         name, _, value = action.partition(":")
+        if name == "rules":
+            self.set_rules(value == "open")
+            return
+        if self.rules:
+            return
         if self.menu_open and name not in ("menu", "cmd"):
             return
         if name == "menu":
@@ -119,6 +129,10 @@ class AppInput:
     @property
     def menu_open(self) -> bool:
         return bool(self.menu) and self.menu == self.screen()
+
+    def set_rules(self, open_: bool) -> None:
+        self.rules = open_
+        self.on_change()
 
     def open_menu(self) -> None:
         self.menu = self.screen()

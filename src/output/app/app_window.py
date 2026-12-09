@@ -20,6 +20,8 @@ HISTORY_COLUMNS = (WIDTH / 2 - 80, WIDTH / 2 + 80)
 LOBBY_BUTTON = (240, 64)
 HEADER_Y, PLAYER_SIZE = 28, 18
 CLOSE_SIZE = icon_size_for_text("x", PLAYER_SIZE)
+HELP_SIZE, HELP_GAP = 24, 14
+RULES_W, RULES_H = 340, 280
 LOBBY_TOP = 276
 SWITCH_Y, SWITCH_HINT_GAP = HEIGHT - 32, 22
 CHIP_W, CHIP_H, CHIP_GAP, CHIPS_PER_ROW = 60, 40, 8, 6
@@ -78,7 +80,7 @@ class AppWindow:
         self.root.destroy()
 
     def render(self, state: ClientState, typed: list[str], view: str, marks: list[list[int]],
-               menu_open: bool = False) -> None:
+               menu_open: bool = False, rules_open: bool = False) -> None:
         self.canvas.delete("all")
         labels = header_labels(state, self.lang)
         if not state.online:
@@ -91,10 +93,32 @@ class AppWindow:
             self._draw_note_view(state, labels, typed, marks)
         action = "menu:open" if state.online else "exit"
         self.paint.icon_button(WIDTH - PAD - CLOSE_SIZE / 2, HEADER_Y, "x", CLOSE_SIZE, theme.TEXT, action)
+        help_x = WIDTH - PAD - CLOSE_SIZE - HELP_GAP - HELP_SIZE / 2
+        self.paint.icon_button(help_x, HEADER_Y, "circle-help", HELP_SIZE, theme.TEXT, "rules:open")
         if not state.playing:
             self._lang_button()
-        if menu_open:
+        if rules_open:
+            self._draw_rules(state)
+        elif menu_open:
             self._draw_menu(state)
+
+    # 說明 A 跟 B 的意思
+    def _draw_rules(self, state: ClientState) -> None:
+        shade = self.paint.new_tag()
+        self.paint.rect(0, 0, WIDTH, HEIGHT, theme.SHADE, shade, radius=0)
+        self.paint.bind(shade, "rules:close")
+        left, top = (WIDTH - RULES_W) / 2, (HEIGHT - RULES_H) / 2
+        self.paint.rect(left, top, RULES_W, RULES_H, theme.BG, self.paint.new_tag())
+        self.paint.text(WIDTH / 2, top + 40, self.t("rules_title"), 18, theme.TEXT, bold=True)
+        body = self.t("rules_body", length=state.length)
+        self.paint.text(WIDTH / 2, top + 70, body, 15, theme.TEXT, anchor="n", max_width=RULES_W - 2 * PAD)
+        button_top = top + RULES_H - MENU_BUTTON_H - 20
+        tag = self.paint.new_tag()
+        width = RULES_W - 2 * PAD - 8
+        self.paint.rect((WIDTH - width) / 2, button_top, width, MENU_BUTTON_H, theme.ACCENT, tag)
+        self.paint.text(WIDTH / 2, button_top + MENU_BUTTON_H / 2, self.t("rules_close"), 18, theme.BOX_TEXT,
+                        bold=True, tag=tag)
+        self.paint.bind(tag, "rules:close")
 
     def _lang_button(self) -> None:
         center_x, center_y, width, height = LANG_BUTTON

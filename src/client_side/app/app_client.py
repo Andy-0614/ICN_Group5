@@ -16,17 +16,17 @@ def run() -> None:
 
     def redraw() -> None:
         with session.lock:
-            window.render(state, keys.typed, keys.view, keys.marks, keys.menu_open)
+            window.render(state, keys.typed, keys.view, keys.marks, keys.menu_open, keys.rules)
 
     def close() -> None:
         session.close()
         window.destroy()
 
     def on_action(action: str) -> None:
-        if action == "lang":
+        if action == "lang" and not keys.rules:
             window.toggle_lang()
             redraw()
-        else:
+        elif action != "lang":
             keys.on_action(action)
 
     window = AppWindow(on_action=on_action, default_target=session.default_target)

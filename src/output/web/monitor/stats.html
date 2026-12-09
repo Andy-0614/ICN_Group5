@@ -8,6 +8,7 @@
   .admin { display: flex; gap: 12px; margin: -8px 0 22px; }
   .admin button { flex: 1; height: 44px; border: none; border-radius: 12px; background: var(--error); color: var(--box-text); font: 700 16px var(--font); cursor: pointer; }
   .admin .kick { background: var(--panel); color: var(--error); }
+  .admin .hidden { display: none; }
   .admin button:disabled { background: var(--panel); color: var(--muted); cursor: default; }
 </style>
 <section class="stats">
@@ -30,7 +31,7 @@
   document.getElementById("stop-round").addEventListener("click", () => fetch(api("stop"), { method: "POST" }).then(poll));
   renderers.push((data) => {
     document.getElementById("stat-status").textContent = t(data.on ? "m_on" : "m_waiting");
-    document.getElementById("stop-round").disabled = !data.on;
+    document.getElementById("stop-round").classList.toggle("hidden", !data.on);
     document.getElementById("kick-all").disabled = !data.connected;
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;

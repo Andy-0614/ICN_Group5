@@ -57,6 +57,9 @@ UI = {
         "m_target_placeholder": "例如 https://xxx.trycloudflare.com",
         "m_update":       "更新",
         "lang_title":     "切換語言",
+        "rules_title":    "遊戲規則",
+        "rules_body":     "猜出 {length} 位不重複的數字\nA：數字對 位置也對\nB：數字對 但位置不對\n例如 答案 1234 猜 1243 是 2A2B\n猜到 {length}A0B 就贏了",
+        "rules_close":    "知道了",
     },
     EN: {
         "lang_button":    "中文",
@@ -110,6 +113,9 @@ UI = {
         "m_target_placeholder": "e.g. https://xxx.trycloudflare.com",
         "m_update":       "Update",
         "lang_title":     "Change language",
+        "rules_title":    "How to play",
+        "rules_body":     "Guess {length} different digits\nA: right digit, right place\nB: right digit, wrong place\nExample: answer 1234, guess 1243 is 2A2B\nGet {length}A0B to win",
+        "rules_close":    "Got it",
     },
 }
 

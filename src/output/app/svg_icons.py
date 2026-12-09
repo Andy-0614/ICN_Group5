@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from interface.theme import ICONS
 
 
-_TOKEN = re.compile(r"[MmLlHhVvAaZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_TOKEN = re.compile(r"[MmLlHhVvAaCcZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 
 
 def _arc(x1, y1, rx, ry, phi, large, sweep, x2, y2, steps=16):
@@ -45,6 +45,17 @@ def _arc(x1, y1, rx, ry, phi, large, sweep, x2, y2, steps=16):
         t = t1 + dt * k / steps
         px, py = rx * math.cos(t), ry * math.sin(t)
         points.append((c * px - s * py + cx, s * px + c * py + cy))
+    return points
+
+
+# 三次貝茲曲線 切成幾段直線來畫
+def _cubic(x0, y0, x1, y1, x2, y2, x3, y3, steps=16):
+    points = []
+    for k in range(1, steps + 1):
+        t = k / steps
+        u = 1 - t
+        points.append((u ** 3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x3,
+                       u ** 3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y3))
     return points
 
 
@@ -98,6 +109,12 @@ def _path(d: str) -> list[list[tuple[float, float]]]:
             if rel:
                 nx, ny = nx + x, ny + y
             current += _arc(x, y, rx, ry, rot, large, sweep, nx, ny)
+            x, y = nx, ny
+        elif c == "C":
+            x1, y1, x2, y2, nx, ny = (num() for _ in range(6))
+            if rel:
+                x1, y1, x2, y2, nx, ny = x1 + x, y1 + y, x2 + x, y2 + y, nx + x, ny + y
+            current += _cubic(x, y, x1, y1, x2, y2, nx, ny)
             x, y = nx, ny
         else:
             raise ValueError(f"unsupported path command {cmd}")
