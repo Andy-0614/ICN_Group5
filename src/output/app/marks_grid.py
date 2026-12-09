@@ -1,6 +1,7 @@
 from game.note_marks import DIGITS, MARK_MAYBE, MARK_NOT
 from interface import theme
-from interface.ui_text import DEFAULT_LANG, ui
+from interface.messages import ZH
+from interface.ui_text import ui
 from output.app.painter import Painter
 from output.app.raster import stroke_image
 
@@ -14,7 +15,7 @@ def cell_size(width: float, length: int, max_height: float) -> int:
 
 
 def draw_marks(paint: Painter, left: float, top: float, width: float, max_height: float,
-               marks: list[list[int]], lang: str = DEFAULT_LANG) -> float:
+               marks: list[list[int]], lang: str = ZH) -> float:
     size = cell_size(width, len(marks), max_height)
     step = size + GAP
     grid_left = left + (width - LABEL_W - step * len(DIGITS)) / 2 + LABEL_W

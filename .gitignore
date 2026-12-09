@@ -4,6 +4,4 @@ __pycache__/
 tool/
 .claude/
 config.json
-.claude/
-CLAUDE.md
-.mcp.json
+stats.json

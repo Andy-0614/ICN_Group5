@@ -1,15 +1,40 @@
 from game.client_state import ClientState
-from interface.messages import render_kind
-from interface.ui_text import DEFAULT_LANG, pick_lang, ui
+from game.time_limit import clock_text
+from interface.messages import ZH, render_kind
+from interface.ui_text import ui
 
 
-def header_labels(state: ClientState, lang: str = DEFAULT_LANG) -> dict[str, str]:
-    lang = pick_lang(lang)
+def player_title(state: ClientState, lang: str = ZH) -> str:
+    if state.name:
+        return ui("player_named_number", lang, name=state.name, number=state.number) if state.number else state.name
+    return ui("player_number", lang, number=state.number) if state.number else ui("player_none", lang)
+
+
+# 有時間限制的局才顯示倒數
+def timer_label(state: ClientState, lang: str = ZH) -> str:
+    return ui("timer", lang, clock=clock_text(state.remaining)) if state.ends_at and state.on else ""
+
+
+def first_label(state: ClientState, lang: str = ZH) -> str:
+    if not state.first:
+        return ""
+    return ui("first_winner", lang, who=state.first_name or ui("number_short", lang, number=state.first))
+
+
+def lobby_label(state: ClientState, lang: str = ZH) -> str:
+    if state.on:
+        return ui("round_on", lang)
+    return ui("lobby_count", lang, entered=state.entered_count, connected=state.connected_count,
+              ready=state.ready_count)
+
+
+def header_labels(state: ClientState, lang: str = ZH) -> dict[str, str]:
     return {
-        "number": ui("number", lang, number=state.number) if state.number else ui("number_none", lang),
+        "number": player_title(state, lang),
         "server": state.server,
-        "first": ui("first", lang, first=state.first) if state.first else "",
+        "first": first_label(state, lang),
         "winners": ui("winners", lang, winners=state.winners, total=state.total),
-        "lobby": ui("lobby", lang, ready=state.ready_count, connected=state.connected_count),
+        "timer": timer_label(state, lang),
+        "lobby": lobby_label(state, lang),
         "notice": render_kind(state.notice_kind, state.notice_info, lang),
     }

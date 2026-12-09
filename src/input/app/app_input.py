@@ -5,18 +5,25 @@ from collections.abc import Callable
 from game.client_state import ClientState
 from game.digit_slots import DigitSlots
 from game.note_marks import MarkTaps, new_marks
+from input.confirm_guard import CONFIRM_SECONDS, LEAVE_COMMANDS, ConfirmGuard
 from input.lobby_guard import LobbyGuard
 
 DEFAULT_VIEW = "keypad"
 
+MS_PER_SECOND, REDRAW_SLACK_MS = 1000, 50
+
 
 class AppInput:
     def __init__(self, root: tk.Tk, state: ClientState, on_submit: Callable[[str], None],
-                 on_connect: Callable[[], None], on_exit: Callable[[], None], on_change: Callable[[], None]) -> None:
+                 on_connect: Callable[[], None], on_exit: Callable[[], None], on_change: Callable[[], None],
+                 on_rename: Callable[[], None] = lambda: None, on_lang: Callable[[], None] = lambda: None) -> None:
+        self.root = root
         self.state = state
         self.on_submit = on_submit
         self.on_connect = on_connect
         self.on_exit = on_exit
+        self.on_rename = on_rename
+        self.on_lang = on_lang
         self.on_change = on_change
         self.digits = DigitSlots(state.length)
         self.view = DEFAULT_VIEW
@@ -25,6 +32,7 @@ class AppInput:
         self.marks = new_marks(state.length)
         self.taps = MarkTaps()
         self.guard = LobbyGuard()
+        self.confirm = ConfirmGuard()
         root.bind("<Key>", self.on_key)
         root.bind("<Tab>", self.toggle_view)
 
@@ -72,6 +80,8 @@ class AppInput:
             self.type_digit(value)
         elif name == "view":
             self.switch(value)
+        elif name == "cmd" and value in LEAVE_COMMANDS:
+            self.leave(value)
         elif name == "cmd" and self.guard.allow(value):
             self.menu = ""
             self.command(value)
@@ -89,6 +99,11 @@ class AppInput:
             self.on_connect()
         elif name == "exit":
             self.on_exit()
+        elif name == "name":
+            self.on_rename()
+        elif name == "lang":
+            self.on_lang()
+            self.on_change()
 
     @property
     def typed(self) -> list[str]:
@@ -140,6 +155,14 @@ class AppInput:
 
     def close_menu(self) -> None:
         self.menu = ""
+        self.on_change()
+
+    # 離開要按兩次 第一次只會把按鈕變成確認狀態 時間到自動還原
+    def leave(self, command: str) -> None:
+        if self.confirm.confirm(command):
+            self.command(command)
+        else:
+            self.root.after(CONFIRM_SECONDS * MS_PER_SECOND + REDRAW_SLACK_MS, self.on_change)
         self.on_change()
 
     def command(self, text: str) -> None:

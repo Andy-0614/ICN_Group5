@@ -2,13 +2,15 @@ import json
 from html import escape
 from pathlib import Path
 
+from game.time_limit import MAX_MINUTES
+from input.confirm_guard import CONFIRM_SECONDS
 from interface import theme
-from interface.ui_text import DEFAULT_LANG, STATUS, UI
+from interface.ui_text import PLAYER_STATUS, STATUS, UI
 from output.app_icon import favicon_data_uri
-from output.web.web_view import icon_svg
 
 FOLDER = Path(__file__).parent
-SECTIONS = ("stats", "rank", "qr_panel")
+SECTIONS = ("stats", "rank", "players", "leaderboard", "qr_panel")
+MS_PER_SECOND = 1000
 COLORS = {name: getattr(theme, name) for name in ("BG", "PANEL", "LINE", "TEXT", "MUTED", "BOX", "BOX_TEXT",
                                                 "PLAYER", "ACCENT", "WARN", "ERROR", "OUTER")}
 
@@ -18,19 +20,17 @@ def build_monitor_page() -> str:
     for name in SECTIONS:
         page = page.replace(f"__SECTION_{name}__", (FOLDER / f"{name}.html").read_text(encoding="utf-8"))
     page = page.replace("__STATUS__", json.dumps(STATUS, ensure_ascii=False))
-    return fill_colors(fill_i18n(page))
-
-
-# message 是 ui_text 的 key 空字串代表沒有錯誤
-def build_login_page(message: str = "") -> str:
-    page = (FOLDER / "login.html").read_text(encoding="utf-8")
-    page = fill_i18n(page).replace("__MESSAGE__", escape(message))
+    page = page.replace("__PLAYER_STATUS__", json.dumps(PLAYER_STATUS, ensure_ascii=False))
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False))
+    page = page.replace("__CONFIRM_MS__", str(CONFIRM_SECONDS * MS_PER_SECOND))
+    page = page.replace("__MAX_MINUTES__", str(MAX_MINUTES))
     return fill_colors(page)
 
 
-def fill_i18n(page: str) -> str:
-    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__DEFAULT_LANG__", DEFAULT_LANG)
-    return page.replace("__ICON_globe__", icon_svg("globe"))
+def build_login_page(message: str = "") -> str:
+    page = (FOLDER / "login.html").read_text(encoding="utf-8")
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False))
+    return fill_colors(page).replace("__MESSAGE__", escape(message))
 
 
 def build_auto_login(action: str, token: str) -> str:

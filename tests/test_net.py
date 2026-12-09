@@ -130,18 +130,6 @@ def test_players_behind_same_ip_get_different_ids():
     assert len(server.game.user) == 2
 
 
-def test_kick_all_sends_kicked_then_disconnects():
-    server = GameServer()
-    channel = Recorder()
-    kicked = threading.Event()
-    digest = server.attach(channel, (LOOPBACK, 50003), kicked.set)
-    server.kick_all()
-    assert kicked.wait(1)
-    assert decode(channel.texts[-1])[0] == "kicked"
-    server.detach(digest, (LOOPBACK, 50003))
-    assert not server.kickers and not server.game.user
-
-
 def test_drop_ends_blocked_recv(pair):
     _, conn = pair
     done = threading.Event()

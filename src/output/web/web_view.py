@@ -1,20 +1,23 @@
+import json
 import re
 from pathlib import Path
 
 from client_side.client_session import ClientSession
+from game.names import NAME_COMMAND, NAME_MAX
+from game.time_limit import WARNING_SECONDS
 from game.note_marks import DOUBLE_TAP_SECONDS
+from input.confirm_guard import CONFIRM_SECONDS
 from input.lobby_guard import LOBBY_GUARD_SECONDS
-import json
-
 from interface import theme
-from interface.ui_text import DEFAULT_LANG, STATUS, UI
 from output.app_icon import favicon_data_uri
 from output.icon_metrics import icon_em_for_text
+from interface.messages import EN, ZH
+from interface.ui_text import UI
 from output.labels import header_labels
 
 
 TEMPLATE = Path(__file__).with_name("page.html")
-ICON_NAMES = ("x", "play", "log-in", "keyboard", "notebook-text", "send", "globe", "circle-help")
+ICON_NAMES = ("x", "play", "log-in", "keyboard", "notebook-text", "send")
 COLORS = {name: getattr(theme, name) for name in ("BG", "PANEL", "LINE", "TEXT", "MUTED", "BOX", "BOX_DISABLED",
                                                 "BOX_TEXT", "KEY", "PLAYER", "ACCENT", "MAYBE", "EXCLUDED", "WARN", "ERROR",
                                                 "OUTER")}
@@ -32,11 +35,12 @@ def build_page() -> str:
         page = page.replace(f"__ICON_{name}__", icon_svg(name))
     for name, color in COLORS.items():
         page = page.replace(f"__{name}__", color)
-    page = page.replace("__FAVICON__", favicon_data_uri()).replace("__SHADE__", theme.SHADE)
-    page = page.replace("__STATUS__", json.dumps(STATUS, ensure_ascii=False))
+    page = page.replace("__FAVICON__", favicon_data_uri())
     page = page.replace("__LOBBY_GUARD_MS__", str(round(LOBBY_GUARD_SECONDS * MS_PER_SECOND)))
-    page = page.replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
-    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__DEFAULT_LANG__", DEFAULT_LANG)
+    page = page.replace("__CONFIRM_MS__", str(round(CONFIRM_SECONDS * MS_PER_SECOND)))
+    page = page.replace("__NAME_MAX__", str(NAME_MAX)).replace("__NAME_COMMAND__", NAME_COMMAND)
+    page = page.replace("__WARNING_SECONDS__", str(WARNING_SECONDS))
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__X_SIZE_EM__", str(icon_em_for_text("x")))
     return page.replace("__DOUBLE_TAP_MS__", str(round(DOUBLE_TAP_SECONDS * MS_PER_SECOND)))
 
 
@@ -44,7 +48,8 @@ class WebView:
     def __init__(self, session: ClientSession) -> None:
         self.session = session
 
-    def snapshot(self, lang: str = DEFAULT_LANG) -> dict:
+    def snapshot(self, lang: str = ZH) -> dict:
+        lang = lang if lang in (ZH, EN) else ZH
         with self.session.lock:
             state = self.session.state
             return {"version": self.session.version, "state": state.to_dict(), "labels": header_labels(state, lang),

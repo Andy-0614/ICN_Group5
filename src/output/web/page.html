@@ -30,9 +30,10 @@
   .title-row { display: flex; justify-content: space-between; align-items: center; margin-right: -6px; }
   .player { color: var(--player); font-size: 18px; font-weight: 700; line-height: 1; position: relative; top: var(--cjk-lift); }
   .row { display: flex; justify-content: space-between; font-size: 15px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .timer.urgent { color: var(--error); }
 
-  .boxes { display: flex; justify-content: center; gap: 10px; }
-  .box { cursor: pointer; }
+  .boxes { display: flex; justify-content: center; gap: 10px; cursor: pointer; }
   .box { flex: 1 1 0; max-width: 94px; aspect-ratio: 94 / 84; border-radius: 12px; background: var(--box); color: var(--box-text); display: grid; place-items: center; font-size: clamp(28px, 10vw, 44px); font-weight: 700; }
   .box.duplicate { background: var(--error); }
   .notice { min-height: 34px; white-space: pre-line; line-height: 1.5; text-align: center; color: var(--muted); font-size: 13px; padding: 8px 0; }
@@ -54,64 +55,55 @@
   td { padding: 3px 0; font-size: 20px; font-weight: 700; }
   td.win { color: var(--accent); }
 
-  .bar { display: flex; justify-content: center; align-items: center; margin-top: 12px; position: relative; }
-  .switch-hint { position: absolute; left: calc(50% + 26px); color: var(--muted); font-size: 12px; white-space: nowrap; pointer-events: none; }
+  .bar { display: flex; justify-content: center; margin-top: 12px; }
   .icon-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; display: grid; place-items: center; }
   .icon-btn svg, .key svg, .start svg { width: 28px; height: 28px; display: block; }
   .quit { font-size: 18px; padding: 4px; }
   .quit svg { width: var(--x-size); height: var(--x-size); }
+  .quit.armed { color: var(--error); }
+  .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
+  .confirm-hint.armed { display: inline; }
+  .lang-btn { position: absolute; top: 18px; left: 16px; z-index: 1; border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
+  .app.playing .lang-btn { display: none; }
+  .lobby-top { position: absolute; top: 16px; right: 10px; display: flex; align-items: center; }
 
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
   .key.send { grid-column: span 2; }
   .key { height: clamp(56px, 10dvh, 76px); border: none; border-radius: 12px; background: var(--key); color: var(--text); font-size: 28px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
   .key.send { background: var(--accent); color: var(--box-text); }
 
-  .lobby { align-items: center; justify-content: flex-start; padding-top: 16dvh; }
+  .lobby { align-items: center; justify-content: flex-start; padding-top: 10dvh; }
+  .name-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .lobby-board { width: 100%; max-width: 340px; margin-top: 20px; }
+  .lobby-board .board-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; text-align: center; }
+  .lobby-board table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lobby-board td { padding: 5px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .lobby-board td:nth-child(2) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .lobby-board td:nth-child(n+3) { color: var(--muted); text-align: right; font-size: 13px; }
+  .lobby-board tr.me td:nth-child(-n+2) { color: var(--player); font-weight: 700; }
   .title { font-size: 64px; font-weight: 700; }
   .lobby .server { color: var(--muted); font-size: 14px; margin-top: 12px; }
   .start { margin-top: 24px; width: 240px; height: 72px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; }
   .start:disabled { background: var(--box-disabled); color: var(--muted); cursor: default; }
   .start .icon { display: block; line-height: 0; }
   .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
-  .start:disabled .icon, .start.cancel .icon { display: none; }
+  .start:disabled .icon, .start.done .icon { display: none; }
   .lobby-btn { height: 64px; margin-top: 28px; }
   .lobby-btn .icon-play, .lobby-btn.ready .icon-enter { display: none; }
   .lobby-btn.ready .icon-play { display: block; }
   .lobby-btn.ready { background: var(--accent); }
-  .lobby-btn.cancel { background: var(--panel); color: var(--warn); }
+  .lobby-btn.done { background: var(--panel); color: var(--maybe); }
   .lobby-count { color: var(--text); font-size: 16px; margin-top: 20px; }
   .lobby .server { margin-top: 8px; }
   .lobby .notice { margin-top: 12px; }
   .connect-label { color: var(--muted); font-size: 14px; margin-top: 28px; }
+  .name-row { display: flex; gap: 8px; margin-top: 16px; width: min(300px, 100%); }
+  .name-input { flex: 1; min-width: 0; font: 16px var(--font); text-align: center; padding: 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
+  .name-save { font: 700 15px var(--font); padding: 0 16px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); cursor: pointer; }
   .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
   @media (hover: hover) {
     .key:hover, .icon-btn:hover, .mark:hover, .start:not(:disabled):hover { filter: brightness(0.95); }
   }
-  .menu { position: absolute; inset: 0; background: __SHADE__; display: grid; place-items: center; z-index: 10; }
-  .menu-panel { width: min(300px, 86%); background: var(--bg); border-radius: 16px; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
-  .menu-title { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-  .menu-btn { height: 56px; border: none; border-radius: 12px; font: 700 18px var(--font); cursor: pointer; }
-  .menu-btn.leave { background: var(--panel); color: var(--warn); }
-  .menu-btn.stay { background: var(--accent); color: var(--box-text); }
-  .watch { display: none; flex-direction: column; flex: 1; min-height: 0; width: 100%; margin-top: 12px; }
-  .app.watching .watch { display: flex; }
-  .app.watching #keypad-view .keys { display: none; }
-  .app.watching #keypad-view .notice { flex: none; }
-  .watch-hint { color: var(--muted); font-size: 12px; text-align: center; }
-  .watch-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
-  .watch-player { min-width: 52px; height: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); color: var(--text); font: 700 15px var(--font); cursor: pointer; padding: 0 10px; }
-  .watch-player.won { color: var(--accent); }
-  .watch-player.left { color: var(--muted); }
-  .watch-player.selected { border-color: var(--player); }
-  .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
-  .watch-scroll td { font-size: 18px; }
-  .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
-  .lang-btn { position: absolute; top: 16px; left: 16px; height: 32px; padding: 0 10px; border: none; border-radius: 8px; background: var(--panel); color: var(--muted); font: 700 13px var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
-  .lang-btn svg { width: 16px; height: 16px; display: block; }
-  .title-actions { display: flex; align-items: center; gap: 2px; }
-  .help svg { width: 24px; height: 24px; }
-  .corner-help { position: absolute; top: 12px; right: 12px; }
-  .rules-body { white-space: pre-line; line-height: 1.8; font-size: 15px; margin-bottom: 6px; }
   .hidden { display: none !important; }
 
   @media (max-width: 480px) {
@@ -128,36 +120,36 @@
 </head>
 <body>
 <div class="app" id="app">
+  <button class="lang-btn" data-lang-toggle data-i18n="lang_toggle"></button>
 
   <div id="connect-view" class="view lobby">
     <div class="title">1A2B</div>
-    <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
-    <button class="icon-btn help corner-help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-    <div class="connect-label" data-i18n="connect_label"></div>
+    <div class="connect-label" data-i18n="connect_target"></div>
     <input class="target-input" id="target" autocomplete="off" spellcheck="false">
     <button class="start" data-connect data-i18n="connect"></button>
     <div class="notice" data-label="notice"></div>
   </div>
 
   <div id="lobby-view" class="view lobby hidden">
-    <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
-    <button class="icon-btn help corner-help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+    <div class="lobby-top">
+      <span class="confirm-hint" data-confirm="q" data-i18n="confirm_leave"></span>
+      <button class="icon-btn quit" data-cmd="q" data-i18n-title="leave_server">__ICON_x__</button>
+    </div>
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>
-    <button class="start lobby-btn" id="lobby-btn" data-cmd="s">
+    <div class="name-row">
+      <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
+      <button class="name-save" data-save-name data-i18n="save"></button>
+    </div>
+    <div class="name-hint" id="name-hint" data-i18n="name_hint"></div>
+    <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
       <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
     </button>
     <div class="notice" data-label="notice"></div>
-    <div class="watch">
-      <div class="watch-hint"></div>
-      <div class="watch-players"></div>
-      <div class="watch-scroll">
-        <table>
-          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
-          <tbody class="watch-history"></tbody>
-        </table>
-      </div>
+    <div class="lobby-board" id="lobby-board">
+      <div class="board-title" data-i18n="leaderboard"></div>
+      <table><tbody id="board-rows"></tbody></table>
     </div>
   </div>
 
@@ -165,12 +157,10 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <div class="title-actions">
-          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-          <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
-        </div>
+        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
       </div>
-      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
     <div class="boxes"></div>
     <div class="marks" id="marks"></div>
@@ -182,8 +172,7 @@
       </table>
     </div>
     <div class="bar switch-view">
-      <button class="icon-btn" data-view="keypad" data-i18n-title="keypad_title">__ICON_keyboard__</button>
-      <span class="switch-hint" data-i18n="to_keypad"></span>
+      <button class="icon-btn" data-view="keypad" data-i18n-title="keypad_view">__ICON_keyboard__</button>
     </div>
   </div>
 
@@ -191,12 +180,10 @@
     <div class="header">
       <div class="title-row">
         <div class="player" data-label="number"></div>
-        <div class="title-actions">
-          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-          <button class="icon-btn quit" data-menu="open" data-i18n-title="quit_title">__ICON_x__</button>
-        </div>
+        <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
+        <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
       </div>
-      <div class="row"><span data-label="first"></span><span data-label="winners"></span></div>
+      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
     </div>
     <div class="boxes"></div>
     <div class="notice" data-label="notice"></div>
@@ -205,79 +192,43 @@
       <button class="key" data-digit="4">4</button><button class="key" data-digit="5">5</button><button class="key" data-digit="6">6</button>
       <button class="key" data-digit="7">7</button><button class="key" data-digit="8">8</button><button class="key" data-digit="9">9</button>
       <button class="key" data-digit="0">0</button>
-      <button class="key send" data-submit data-i18n-title="send_title">__ICON_send__</button>
-    </div>
-    <div class="watch">
-      <div class="watch-hint"></div>
-      <div class="watch-players"></div>
-      <div class="watch-scroll">
-        <table>
-          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
-          <tbody class="watch-history"></tbody>
-        </table>
-      </div>
+      <button class="key send" data-submit data-i18n-title="submit">__ICON_send__</button>
     </div>
     <div class="bar switch-view">
-      <button class="icon-btn" data-view="note" data-i18n-title="note_title">__ICON_notebook-text__</button>
-      <span class="switch-hint" data-i18n="to_note"></span>
-    </div>
-  </div>
-
-  <div id="rules" class="menu hidden" data-rules="close">
-    <div class="menu-panel">
-      <div class="menu-title" data-i18n="rules_title"></div>
-      <div class="rules-body" id="rules-body"></div>
-      <button class="menu-btn stay" data-rules="close" data-i18n="rules_close"></button>
-    </div>
-  </div>
-
-  <div id="menu" class="menu hidden" data-menu="close">
-    <div class="menu-panel">
-      <div class="menu-title" data-i18n="menu_quit_ask"></div>
-      <button class="menu-btn leave" data-cmd="x" data-i18n="menu_quit"></button>
-      <button class="menu-btn stay" data-menu="close" data-i18n="menu_stay"></button>
+      <button class="icon-btn" data-view="note" data-i18n-title="note_view">__ICON_notebook-text__</button>
     </div>
   </div>
 </div>
 <script>
-  const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
-  const UI_TEXT = __UI_TEXT__;
-  const STATUS_TEXT = __STATUS__;
-  const DEFAULT_LANG = "__DEFAULT_LANG__";
-  const HTML_LANG = { zh: "zh-Hant", en: "en" };
-  let lang = UI_TEXT[localStorage.getItem("lang")] ? localStorage.getItem("lang") : DEFAULT_LANG;
-
-  function t(key, info = {}) {
-    const text = UI_TEXT[lang][key] ?? key;
-    return text.replace(/\{(\w+)\}/g, (match, name) => (name in info ? info[name] : match));
+  // 介面語言 預設跟瀏覽器 選過就記在瀏覽器
+  const UI = __UI_TEXT__;
+  const LANG_KEY = "1a2b-lang";
+  let lang = localStorage.getItem(LANG_KEY) || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+  if (!UI[lang]) lang = "en";
+  function t(key, values = {}) {
+    return (UI[lang][key] || UI.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
   }
-
-  function applyStaticText() {
-    document.documentElement.lang = HTML_LANG[lang] || lang;
+  function applyLang() {
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
     document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
     document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+    document.querySelectorAll("[data-position]").forEach((el) => (el.textContent = t("position", { n: el.dataset.position })));
   }
-
-  // 換語言後 重新抓一次伺服器的提示文字
   function toggleLang() {
-    const langs = Object.keys(UI_TEXT);
-    lang = langs[(langs.indexOf(lang) + 1) % langs.length];
-    localStorage.setItem("lang", lang);
+    lang = lang === "zh" ? "en" : "zh";
+    localStorage.setItem(LANG_KEY, lang);
+    applyLang();
     version = -1;
-    applyStaticText();
     render();
   }
-  let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
-  const DEFAULT_VIEW = "keypad";
-  let typed = newSlots(4);
-  let view = DEFAULT_VIEW;
-  let menuOpen = false;
-  let rulesOpen = false;
-  let marks = newMarks(4);
+  applyLang();
 
-  function newSlots(length) {
-    return Array(length).fill("");
-  }
+  const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
+  let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
+  let typed = "";
+  let view = "note";
+  let marks = newMarks(4);
 
   function newMarks(length) {
     return Array.from({ length }, () => Array(10).fill(MARK_NONE));
@@ -295,48 +246,52 @@
     if (state.online) post("/send", { text });
   }
 
-  // 空格不算重複
-  function duplicatePositions(slots) {
-    return new Set(slots.flatMap((digit, index) => (digit && slots.filter((d) => d === digit).length > 1 ? [index] : [])));
+  // 離開要按兩次 第一次只把按鈕變成確認狀態 時間到自動還原
+  const CONFIRM_MS = __CONFIRM_MS__;
+  let armedKey = "", armedUntil = 0;
+  function isArmed(key) {
+    return armedKey === key && performance.now() < armedUntil;
+  }
+  function confirmTap(key, action) {
+    if (isArmed(key)) {
+      armedKey = "";
+      action();
+    } else {
+      armedKey = key;
+      armedUntil = performance.now() + CONFIRM_MS;
+      setTimeout(render, CONFIRM_MS + 50);
+    }
+    render();
+  }
+  function renderConfirm() {
+    document.querySelectorAll("[data-confirm]").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.confirm)));
+    document.querySelectorAll(".quit").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.cmd)));
+  }
+
+  function duplicatePositions(digits) {
+    return new Set([...digits].flatMap((digit, index) => (digits.split(digit).length > 2 ? [index] : [])));
   }
 
   function isFull() {
-    return !typed.includes("");
+    return typed.length >= state.length;
   }
 
-  // 填滿或有重複時 再按數字就清空重來
   function type(digit) {
     if (!state.playing) return;
-    if (isFull() || duplicatePositions(typed).size) typed = newSlots(state.length);
-    typed[typed.indexOf("")] = digit;
-    render();
-  }
-
-  function clearSlot(index) {
-    typed[index] = "";
+    if (isFull()) typed = "";
+    typed += digit;
     render();
   }
 
   function backspace() {
-    const last = typed.findLastIndex((digit) => digit);
-    if (last >= 0) typed[last] = "";
+    typed = typed.slice(0, -1);
     render();
   }
 
   function submit() {
     if (!state.playing || !isFull()) return;
-    if (!duplicatePositions(typed).size) send(typed.join(""));
-    typed = newSlots(state.length);
-    render();
-  }
-
-  function setRules(open) {
-    rulesOpen = open;
-    render();
-  }
-
-  function setMenu(open) {
-    menuOpen = open;
+    if (!duplicatePositions(typed).size) send(typed);
+    typed = "";
     render();
   }
 
@@ -379,7 +334,6 @@
     const duplicates = duplicatePositions(typed);
     syncChildren(container, state.length, () => element("div", "box")).forEach((box, i) => {
       box.className = duplicates.has(i) ? "box duplicate" : "box";
-      box.dataset.slot = i;
       box.textContent = typed[i] || "";
     });
   }
@@ -387,6 +341,8 @@
   function makeMarkRow(position) {
     const row = element("div", "mark-row");
     const label = element("div", "label");
+    label.dataset.position = position + 1;
+    label.textContent = t("position", { n: position + 1 });
     row.appendChild(label);
     for (let digit = 0; digit < 10; digit++) {
       const cell = element("button", "mark");
@@ -400,40 +356,10 @@
   function renderMarks() {
     const rows = syncChildren(document.getElementById("marks"), marks.length, makeMarkRow);
     marks.forEach((row, position) => {
-      rows[position].children[0].textContent = t("position", { n: position + 1 });
       row.forEach((mark, digit) => {
         rows[position].children[digit + 1].className = "mark" + (mark === MARK_MAYBE ? " maybe" : mark === MARK_NOT ? " not" : "");
       });
     });
-  }
-
-
-  function renderWatch(panel) {
-    const players = state.players || [];
-    syncChildren(panel.querySelector(".watch-players"), players.length, () => element("button", "watch-player"))
-      .forEach((chip, i) => {
-        const player = players[i];
-        chip.className = "watch-player " + player.status + (player.number === state.watch_number ? " selected" : "");
-        chip.dataset.watch = player.number;
-        chip.textContent = t("player_chip", { number: player.number });
-        chip.title = t("chip_title", { status: STATUS_TEXT[lang][player.status], guesses: player.guesses });
-      });
-    const history = state.watch_history || [];
-    const rows = syncChildren(panel.querySelector(".watch-history"), history.length, () => {
-      const row = element("tr", "");
-      row.append(element("td", "n"), element("td", ""), element("td", ""));
-      return row;
-    });
-    const winResult = state.length + "A0B";
-    history.forEach((item, index) => {
-      const cells = rows[index].children;
-      cells[0].textContent = item.n;
-      cells[1].textContent = item.guess;
-      cells[2].textContent = item.result;
-      cells[1].className = cells[2].className = item.result === winResult ? "win" : "";
-    });
-    panel.querySelector(".watch-hint").textContent =
-      state.watch_number ? t("watch_title", { number: state.watch_number }) : t("watch_hint");
   }
 
   function renderHistory() {
@@ -464,14 +390,32 @@
 
   function renderStartButton() {
     const button = document.getElementById("lobby-btn");
-    const rejoin = state.on && state.quit;
-    button.disabled = state.on && !rejoin;
-    button.dataset.cmd = rejoin ? "r" : "s";
-    button.classList.toggle("ready", rejoin || (!state.on && state.last_to_ready));
-    button.classList.toggle("rejoin", rejoin);
-    button.classList.toggle("cancel", !state.on && state.ready);
+    const waiting = !state.on && state.entered;
+    button.dataset.cmd = waiting ? "s" : "j";
+    button.classList.toggle("ready", waiting && !state.ready);
+    button.classList.toggle("done", waiting && state.ready);
     document.getElementById("lobby-text").textContent =
-      t(rejoin ? "rejoin" : state.on ? "in_progress" : state.ready ? "cancel_ready" : state.last_to_ready ? "start_game" : "ready");
+      t(state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter");
+  }
+
+  // 大廳的累積排行 自己的名字會標出來
+  function renderBoard() {
+    const rows = state.leaderboard || [];
+    const me = (state.name || "").toLowerCase();
+    document.getElementById("name-hint").style.visibility = state.name ? "hidden" : "visible";
+    document.getElementById("lobby-board").style.display = rows.length ? "block" : "none";
+    document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
+      const tr = document.createElement("tr");
+      tr.classList.toggle("me", row.name.toLowerCase() === me);
+      const cells = [row.place + ".", row.name, t("board_solved", { count: row.solved }),
+                     row.solved ? t("board_average", { value: row.average }) : "", row.best ? t("board_best", { value: row.best }) : ""];
+      for (const value of cells) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      }
+      return tr;
+    }));
   }
 
   function render() {
@@ -480,14 +424,10 @@
     renderMarks();
     renderHistory();
     renderStartButton();
-    document.querySelectorAll(".watch").forEach(renderWatch);
-    document.getElementById("app").classList.toggle("watching", Boolean(state.watching));
+    renderBoard();
+    renderConfirm();
     const current = !state.online ? "connect" : state.playing ? view : "lobby";
     document.getElementById("app").classList.toggle("playing", state.playing);
-    if (!state.playing) menuOpen = false;
-    document.getElementById("menu").classList.toggle("hidden", !menuOpen || rulesOpen);
-    document.getElementById("rules").classList.toggle("hidden", !rulesOpen);
-    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
     for (const name of ["connect", "lobby", "note", "keypad"]) {
       document.getElementById(name + "-view").classList.toggle("hidden", current !== name);
     }
@@ -495,7 +435,7 @@
 
   const SWIPE_PX = 50;
   const TAP_SLOP_PX = 10;
-  const TAPPABLE = "button, .box, .menu";
+  const TAPPABLE = "button, .boxes";
   let press = null;
 
   function startPress(x, y, element) {
@@ -508,7 +448,7 @@
     const dx = x - press.x;
     const dy = y - press.y;
     press = null;
-    if (state.playing && !menuOpen && !rulesOpen && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+    if (state.playing && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       switchView(view === "note" ? "keypad" : "note");
       return true;
     }
@@ -550,43 +490,29 @@
 
   function activate(target) {
     if (target.disabled || !stillThere(target)) return;
-    if (target.dataset.rules) return setRules(target.dataset.rules === "open");
-    if (rulesOpen) return;
-    if (target.dataset.menu) return setMenu(target.dataset.menu === "open");
-    if (menuOpen && !target.dataset.cmd) return;
-    if (target.dataset.slot !== undefined) return clearSlot(Number(target.dataset.slot));
+    if (target.classList.contains("boxes")) return backspace();
     if (target.dataset.mark) return tapMark(...target.dataset.mark.split(":").map(Number));
     if (target.dataset.digit) return type(target.dataset.digit);
     if (target.dataset.view) return switchView(target.dataset.view);
     if (target.id === "lobby-btn") return lobbyTap(target.dataset.cmd);
-    if ("lang" in target.dataset) return toggleLang();
-    if (target.dataset.watch) {
-      // 再點一次同一個編號就隱藏
-      const number = Number(target.dataset.watch);
-      return send("w" + (number === state.watch_number ? 0 : number));
-    }
-    if (target.dataset.cmd) {
-      menuOpen = false;
-      return send(target.dataset.cmd);
-    }
+    if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
+    if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
+    if ("langToggle" in target.dataset) return toggleLang();
+    if ("saveName" in target.dataset) return saveName();
     if ("submit" in target.dataset) return submit();
   }
 
   document.addEventListener("keydown", (event) => {
-    if (rulesOpen) {
-      if (event.key === "Escape" || event.key === "Enter") setRules(false);
-      return;
-    }
     if (event.target.id === "target") {
       if (event.key === "Enter") connect();
       return;
     }
-    if (!state.playing) return;
-    if (menuOpen) {
-      if (event.key === "Escape") setMenu(false);
+    if (event.target.id === "name") {
+      if (event.key === "Enter") saveName();
       return;
     }
+    if (!state.playing) return;
     if (event.key === "Tab") {
       event.preventDefault();
       return switchView(view === "note" ? "keypad" : "note");
@@ -595,17 +521,53 @@
     if (event.key === "Enter") return submit();
     if (/^[0-9]$/.test(event.key)) return type(event.key);
     if (isFull() && event.key.length === 1) {
-      typed = newSlots(state.length);
+      typed = "";
       render();
     }
   });
 
+  // 名字記在瀏覽器裡 每次連上 server 都自動送出 改名成功才更新
+  const NAME_KEY = "1a2b-name";
+  const NAME_COMMAND = "__NAME_COMMAND__";
+  function saveName() {
+    const input = document.getElementById("name");
+    send(NAME_COMMAND + " " + input.value.trim());
+    input.blur();
+  }
+  function syncName(data) {
+    const saved = localStorage.getItem(NAME_KEY);
+    // 重新整理時位置與名字都還在 只有名字不同才補送
+    if (!state.online && data.state.online && saved && data.state.name !== saved) post("/send", { text: NAME_COMMAND + " " + saved });
+    const named = data.state.notice_kind === "named" && data.state.notice_id !== state.notice_id;
+    if (named) data.state.name ? localStorage.setItem(NAME_KEY, data.state.name) : localStorage.removeItem(NAME_KEY);
+    const input = document.getElementById("name");
+    if (document.activeElement !== input) input.value = data.state.name || "";
+  }
+
+  // 倒數由瀏覽器自己算 server 只在狀態變化時給剩餘秒數
+  const WARNING_SECONDS = __WARNING_SECONDS__, SECONDS_PER_MINUTE = 60, MS_PER_SECOND = 1000, TIMER_MS = 250;
+  let endsAt = 0;
+  function clockText(seconds) {
+    const total = Math.max(0, Math.ceil(seconds));
+    return Math.floor(total / SECONDS_PER_MINUTE) + ":" + String(total % SECONDS_PER_MINUTE).padStart(2, "0");
+  }
+  function renderTimer() {
+    const left = (endsAt - performance.now()) / MS_PER_SECOND;
+    const text = endsAt && state.on ? t("timer", { clock: clockText(left) }) : "";
+    document.querySelectorAll("[data-timer]").forEach((el) => {
+      el.textContent = text;
+      el.classList.toggle("urgent", Boolean(text) && left <= WARNING_SECONDS);
+    });
+  }
+  setInterval(renderTimer, TIMER_MS);
+
   function applyState(data) {
+    endsAt = data.state.remaining ? performance.now() + data.state.remaining * MS_PER_SECOND : 0;
     if (data.state.round !== state.round || data.state.length !== marks.length) {
-      typed = newSlots(data.state.length);
+      typed = "";
       marks = newMarks(data.state.length);
-      view = DEFAULT_VIEW;
     }
+    syncName(data);
     const targetInput = document.getElementById("target");
     if (!targetInput.value) targetInput.value = data.default_target;
     state = { ...data.state, labels: data.labels };
@@ -624,8 +586,6 @@
       setTimeout(poll, 300);
     }
   }
-  window.addEventListener("pagehide", () => navigator.sendBeacon("/leave"));
-  applyStaticText();
   render();
   poll();
 </script>

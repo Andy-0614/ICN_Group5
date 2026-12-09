@@ -1,0 +1,47 @@
+<style>
+  .board { margin-top: 32px; }
+  .board .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .board h2 { margin: 0; font-size: 16px; color: var(--muted); font-weight: 400; }
+  .board table { width: 100%; border-collapse: collapse; text-align: center; font-size: 15px; }
+  .board th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .board td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .board .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+</style>
+<section class="board">
+  <div class="head">
+    <h2 data-i18n="board_title"></h2>
+    <button class="danger" id="clear-board"></button>
+  </div>
+  <table>
+    <thead><tr><th data-i18n="board_place"></th><th data-i18n="col_name"></th><th data-i18n="board_solved_col"></th><th data-i18n="board_played_col"></th><th data-i18n="board_average_col"></th><th data-i18n="board_best_col"></th></tr></thead>
+    <tbody id="board-rows"></tbody>
+  </table>
+  <div class="empty" id="board-empty" data-i18n="board_empty"></div>
+</section>
+<script>
+  const clearButton = document.getElementById("clear-board");
+  clearButton.addEventListener("click", () => confirmTap("clear", () => postAction("leaderboard/clear")));
+  let shownBoard = "";
+
+  function boardRow(row) {
+    const tr = document.createElement("tr");
+    for (const value of [row.place, row.name, row.solved, row.played, row.solved ? row.average : "—", row.best || "—"]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      tr.appendChild(cell);
+    }
+    return tr;
+  }
+
+  renderers.push((data) => {
+    const armed = isArmed("clear");
+    clearButton.disabled = !data.leaderboard.length;
+    clearButton.classList.toggle("armed", armed);
+    clearButton.textContent = t(armed ? "board_clear_confirm" : "board_clear");
+    const key = JSON.stringify(data.leaderboard);
+    if (key === shownBoard) return;
+    shownBoard = key;
+    document.getElementById("board-rows").replaceChildren(...data.leaderboard.map(boardRow));
+    document.getElementById("board-empty").style.display = data.leaderboard.length ? "none" : "block";
+  });
+</script>

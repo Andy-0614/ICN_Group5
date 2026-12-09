@@ -1,0 +1,54 @@
+<style>
+  .players { margin-top: 32px; }
+  .players h2 { margin: 0 0 12px; font-size: 16px; color: var(--muted); font-weight: 400; }
+  .players table { width: 100%; border-collapse: collapse; text-align: center; font-size: 15px; }
+  .players th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .players td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .players .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  .kick { font: 700 13px var(--font); padding: 4px 12px; border: none; border-radius: 6px; background: var(--panel); color: var(--error); cursor: pointer; }
+  .kick.armed { background: var(--error); color: #ffffff; }
+</style>
+<section class="players">
+  <h2 data-i18n="tab_players"></h2>
+  <table>
+    <thead><tr><th data-i18n="players_order"></th><th data-i18n="col_name"></th><th data-i18n="players_number"></th><th data-i18n="status"></th><th></th></tr></thead>
+    <tbody id="player-rows"></tbody>
+  </table>
+  <div class="empty" id="players-empty" data-i18n="players_empty"></div>
+</section>
+<script>
+  const PLAYER_STATUS = __PLAYER_STATUS__;
+  let shownPlayers = "";
+
+  function kickButton(player) {
+    const key = "kick:" + player.id;
+    const button = document.createElement("button");
+    button.className = "kick" + (isArmed(key) ? " armed" : "");
+    button.textContent = t(isArmed(key) ? "kick_confirm" : "kick");
+    button.addEventListener("click", () => confirmTap(key, () => postAction("kick", { id: player.id })));
+    return button;
+  }
+
+  function playerRow(player, index) {
+    const row = document.createElement("tr");
+    const number = player.number ? t("number_short", { number: player.number }) : "—";
+    for (const value of [index + 1, player.name || "—", number, PLAYER_STATUS[lang][player.status]]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+    const cell = document.createElement("td");
+    cell.appendChild(kickButton(player));
+    row.appendChild(cell);
+    return row;
+  }
+
+  // 資料沒變就不重畫 避免輪詢把按鈕換掉而吃掉點擊
+  renderers.push((data) => {
+    const key = lang + JSON.stringify(data.players) + Object.keys(armedUntil).filter(isArmed).join();
+    if (key === shownPlayers) return;
+    shownPlayers = key;
+    document.getElementById("player-rows").replaceChildren(...data.players.map(playerRow));
+    document.getElementById("players-empty").style.display = data.players.length ? "none" : "block";
+  });
+</script>

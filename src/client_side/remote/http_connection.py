@@ -1,6 +1,7 @@
 import http.cookiejar
 import json
 import threading
+import time
 import urllib.request
 from collections.abc import Callable
 from urllib.parse import urlsplit
@@ -12,7 +13,8 @@ from output.terminal_log import fmt_recv, fmt_send
 
 POLL_SECONDS = 0.3
 REQUEST_TIMEOUT = 10
-MAX_FAILURES = 10
+GIVE_UP_SECONDS = 3
+NOTICE_AFTER_SECONDS = 1
 QUIT_WAIT_SECONDS = 2
 DEFAULT_PORTS = {"https": 443, "http": 80}
 HEADERS = {"ngrok-skip-browser-warning": "1", "User-Agent": "1A2B-client", "Content-Type": "application/json"}
@@ -35,6 +37,7 @@ class HttpConnection:
         self.quitting = threading.Event()
         self.lock = threading.Lock()
         self.next_event = 0
+        self.grace = 0.0
 
     def connect(self) -> None:
         try:
@@ -71,18 +74,27 @@ class HttpConnection:
         except OSError:
             pass
 
+    # 連不上時持續重試 server 保留位置多久就試多久 cookie 不變所以回來就是原本的玩家
     def _receive(self) -> None:
-        failures = 0
+        failing_since = 0.0
+        warned = False
         while not self.closed.wait(POLL_SECONDS):
             with self.lock:
                 if self.closed.is_set():
                     break
                 try:
                     finished = self._pull()
-                    failures = 0
+                    if warned:
+                        self.on_event("reconnected", {})
+                    failing_since, warned = 0.0, False
                 except (OSError, ValueError, KeyError):
-                    failures += 1
-                    finished = failures >= MAX_FAILURES
+                    now = time.monotonic()
+                    failing_since = failing_since or now
+                    limit = max(self.grace, GIVE_UP_SECONDS)
+                    finished = now - failing_since >= limit
+                    if not warned and not finished and now - failing_since >= NOTICE_AFTER_SECONDS:
+                        warned = True
+                        self.on_event("reconnecting", {"seconds": round(limit - (now - failing_since))})
             if finished:
                 break
         self.closed.set()
@@ -97,6 +109,8 @@ class HttpConnection:
 
     def _handle(self, text: str) -> None:
         kind, info = decode(text)
+        if "grace" in info:
+            self.grace = float(info["grace"])
         self.on_log(fmt_recv("client", self.me, "server", self.server, render_kind(kind, info)))
         self.on_event(kind, info)
 

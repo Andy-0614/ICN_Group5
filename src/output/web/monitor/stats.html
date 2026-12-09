@@ -5,36 +5,56 @@
   .stat .label { color: var(--muted); font-size: 12px; }
   .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
   .stat.answer { cursor: pointer; }
-  .admin { display: flex; gap: 12px; margin: -8px 0 22px; }
-  .admin button { flex: 1; height: 44px; border: none; border-radius: 12px; background: var(--error); color: var(--box-text); font: 700 16px var(--font); cursor: pointer; }
-  .admin .kick { background: var(--panel); color: var(--error); }
-  .admin .hidden { display: none; }
-  .admin button:disabled { background: var(--panel); color: var(--muted); cursor: default; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: -10px 0 18px; }
+  .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
+  .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+  .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
+  .danger.armed { background: var(--error); color: #ffffff; }
+  .danger:disabled { opacity: 0.45; cursor: default; }
 </style>
 <section class="stats">
-  <div class="stat"><div class="label" data-i18n="m_status"></div><div class="value" id="stat-status"></div></div>
-  <div class="stat"><div class="label" data-i18n="m_connected"></div><div class="value" id="stat-connected"></div></div>
-  <div class="stat"><div class="label" data-i18n="m_winners"></div><div class="value" id="stat-winners"></div></div>
-  <div class="stat answer" id="stat-answer-box" data-i18n-title="m_answer_title"><div class="label" data-i18n="m_answer"></div><div class="value" id="stat-answer"></div></div>
+  <div class="stat"><div class="label" data-i18n="status"></div><div class="value" id="stat-status"></div></div>
+  <div class="stat"><div class="label" data-i18n="connected_count"></div><div class="value" id="stat-connected"></div></div>
+  <div class="stat"><div class="label" data-i18n="winners_count"></div><div class="value" id="stat-winners"></div></div>
+  <div class="stat answer" id="stat-answer-box" data-i18n-title="answer_toggle"><div class="label" data-i18n="answer_label"></div><div class="value" id="stat-answer"></div></div>
 </section>
-<div class="admin">
-  <button id="stop-round" data-i18n-title="m_stop_title" data-i18n="m_stop"></button>
-  <button class="kick" id="kick-all" data-i18n-title="m_kick_title" data-i18n="m_kick"></button>
+<div class="actions">
+  <label class="limit"><span data-i18n="next_limit"></span>
+    <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> <span data-i18n="minutes_note"></span>
+    <button id="save-limit" data-i18n="save"></button>
+  </label>
+  <button class="danger" id="end-round"></button>
 </div>
 <script>
   let showAnswer = false;
+  const SECONDS_PER_MINUTE = 60;
+  const limitInput = document.getElementById("time-limit");
+  function clockText(seconds) {
+    return Math.floor(seconds / SECONDS_PER_MINUTE) + ":" + String(seconds % SECONDS_PER_MINUTE).padStart(2, "0");
+  }
+  function saveLimit() {
+    postAction("time_limit", { minutes: limitInput.value });
+    limitInput.blur();
+  }
+  document.getElementById("save-limit").addEventListener("click", saveLimit);
+  limitInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveLimit(); });
+  const endButton = document.getElementById("end-round");
+  endButton.addEventListener("click", () => confirmTap("end", () => postAction("end")));
   document.getElementById("stat-answer-box").addEventListener("click", () => {
     showAnswer = !showAnswer;
     renderAll();
   });
-  document.getElementById("kick-all").addEventListener("click", () => fetch(api("kick"), { method: "POST" }).then(poll));
-  document.getElementById("stop-round").addEventListener("click", () => fetch(api("stop"), { method: "POST" }).then(poll));
   renderers.push((data) => {
-    document.getElementById("stat-status").textContent = t(data.on ? "m_on" : "m_waiting");
-    document.getElementById("stop-round").classList.toggle("hidden", !data.on);
-    document.getElementById("kick-all").disabled = !data.connected;
+    document.getElementById("stat-status").textContent =
+      !data.on ? t("waiting") : data.remaining ? t("timer", { clock: clockText(data.remaining) }) : t("status_on");
+    if (document.activeElement !== limitInput) limitInput.value = Math.round(data.time_limit / SECONDS_PER_MINUTE);
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";
+    const armed = data.on && isArmed("end");
+    endButton.disabled = !data.on;
+    endButton.classList.toggle("armed", armed);
+    endButton.textContent = t(armed ? "end_confirm" : "end_round");
   });
 </script>

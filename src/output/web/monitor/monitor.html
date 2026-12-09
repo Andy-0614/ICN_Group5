@@ -16,9 +16,8 @@
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: __OUTER__; color: var(--text); font-family: var(--font); }
   .monitor { width: min(100vw, 1000px); min-height: 600px; background: var(--bg); padding: 28px; display: grid; grid-template-columns: 1fr 380px; gap: 32px; }
   h1 { margin: 0; font-size: 28px; }
-  .title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-  .lang-btn { height: 34px; padding: 0 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--muted); font: 700 13px var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
-  .lang-btn svg { width: 18px; height: 18px; display: block; }
+  .title-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .lang-btn { border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
   @media (max-width: 900px) {
     body { place-items: start center; }
     .monitor { grid-template-columns: 1fr; padding: 16px; gap: 24px; min-height: 100dvh; }
@@ -26,38 +25,59 @@
   }
 </style>
 <script>
-  const renderers = [];
-  const UI_TEXT = __UI_TEXT__;
-  const STATUS = __STATUS__;
-  const DEFAULT_LANG = "__DEFAULT_LANG__";
-  const HTML_LANG = { zh: "zh-Hant", en: "en" };
-  let lang = UI_TEXT[localStorage.getItem("lang")] ? localStorage.getItem("lang") : DEFAULT_LANG;
-
-  function t(key, info = {}) {
-    const text = UI_TEXT[lang][key] ?? key;
-    return text.replace(/\{(\w+)\}/g, (match, name) => (name in info ? info[name] : match));
+  // 介面語言 預設跟瀏覽器 選過就記在瀏覽器 和玩家頁共用
+  const UI = __UI_TEXT__;
+  const LANG_KEY = "1a2b-lang";
+  let lang = localStorage.getItem(LANG_KEY) || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+  if (!UI[lang]) lang = "en";
+  function t(key, values = {}) {
+    return (UI[lang][key] || UI.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
   }
-
-  function applyStaticText() {
-    document.documentElement.lang = HTML_LANG[lang] || lang;
+  function applyLang() {
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
     document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
     document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
   }
+
+  const renderers = [];
   function api(path, query = "") {
     return "/monitor/" + path + (query ? "?" + query : "");
+  }
+
+  const CONFIRM_MS = __CONFIRM_MS__;
+  const armedUntil = {};
+  function isArmed(key) {
+    return (armedUntil[key] || 0) > Date.now();
+  }
+  function confirmTap(key, action) {
+    if (isArmed(key)) {
+      delete armedUntil[key];
+      action();
+    } else {
+      for (const other in armedUntil) delete armedUntil[other];
+      armedUntil[key] = Date.now() + CONFIRM_MS;
+      setTimeout(renderAll, CONFIRM_MS + 50);
+    }
+    renderAll();
+  }
+  async function postAction(path, body = {}) {
+    await fetch(api(path), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    poll();
   }
 </script>
 </head>
 <body>
 <div class="monitor">
   <main>
-    <div class="title-row">
+    <div class="title-bar">
       <h1>1A2B Monitor</h1>
-      <button class="lang-btn" id="lang-btn" data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
+      <button class="lang-btn" id="lang-btn" data-i18n="lang_toggle"></button>
     </div>
 __SECTION_stats__
 __SECTION_rank__
+__SECTION_players__
+__SECTION_leaderboard__
   </main>
 __SECTION_qr_panel__
 </div>
@@ -75,13 +95,12 @@ __SECTION_qr_panel__
     renderAll();
   }
   document.getElementById("lang-btn").addEventListener("click", () => {
-    const langs = Object.keys(UI_TEXT);
-    lang = langs[(langs.indexOf(lang) + 1) % langs.length];
-    localStorage.setItem("lang", lang);
-    applyStaticText();
+    lang = lang === "zh" ? "en" : "zh";
+    localStorage.setItem(LANG_KEY, lang);
+    applyLang();
     renderAll();
   });
-  applyStaticText();
+  applyLang();
   poll();
   setInterval(poll, 1000);
 </script>
