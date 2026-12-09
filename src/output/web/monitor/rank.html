@@ -8,19 +8,18 @@
 </style>
 <section class="rank">
   <table>
-    <thead><tr><th>答對順序</th><th>玩家編號</th><th>猜了幾次</th><th>狀態</th></tr></thead>
+    <thead><tr><th data-i18n="m_rank_order"></th><th data-i18n="m_rank_number"></th><th data-i18n="m_rank_guesses"></th><th data-i18n="m_rank_status"></th></tr></thead>
     <tbody id="rank-rows"></tbody>
   </table>
-  <div class="empty" id="rank-empty">還沒有開始過遊戲</div>
+  <div class="empty" id="rank-empty" data-i18n="m_rank_empty"></div>
 </section>
 <script>
-  const STATUS = __STATUS_ZH__;
 
   function rankRow(player) {
     const row = document.createElement("tr");
     if (player.order) row.className = "won";
     else if (player.status === "left") row.className = "left";
-    for (const value of [player.order || "—", player.number + " 號", player.guesses, STATUS[player.status]]) {
+    for (const value of [player.order || "—", t("player_chip", { number: player.number }), player.guesses, STATUS[lang][player.status]]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);

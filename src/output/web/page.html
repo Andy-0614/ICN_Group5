@@ -106,7 +106,8 @@
   .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
   .watch-scroll td { font-size: 18px; }
   .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
-  .lang-btn { position: absolute; top: 16px; left: 16px; height: 32px; padding: 0 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--muted); font: 700 13px var(--font); cursor: pointer; }
+  .lang-btn { position: absolute; top: 16px; left: 16px; height: 32px; padding: 0 10px; border: none; border-radius: 8px; background: var(--panel); color: var(--muted); font: 700 13px var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .lang-btn svg { width: 16px; height: 16px; display: block; }
   .hidden { display: none !important; }
 
   @media (max-width: 480px) {
@@ -126,7 +127,7 @@
 
   <div id="connect-view" class="view lobby">
     <div class="title">1A2B</div>
-    <button class="lang-btn" data-lang data-i18n="lang_button"></button>
+    <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
     <div class="connect-label" data-i18n="connect_label"></div>
     <input class="target-input" id="target" autocomplete="off" spellcheck="false">
     <button class="start" data-connect data-i18n="connect"></button>
@@ -134,7 +135,7 @@
   </div>
 
   <div id="lobby-view" class="view lobby hidden">
-    <button class="lang-btn" data-lang data-i18n="lang_button"></button>
+    <button class="lang-btn" data-lang data-i18n-title="lang_title">__ICON_globe__<span data-i18n="lang_button"></span></button>
     <div class="title">1A2B</div>
     <div class="server" data-label="server"></div>
     <div class="lobby-count" data-label="lobby"></div>

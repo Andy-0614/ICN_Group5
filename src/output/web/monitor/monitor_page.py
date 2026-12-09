@@ -3,8 +3,9 @@ from html import escape
 from pathlib import Path
 
 from interface import theme
-from interface.i18n_zh import STATUS
+from interface.ui_text import DEFAULT_LANG, STATUS, UI
 from output.app_icon import favicon_data_uri
+from output.web.web_view import icon_svg
 
 FOLDER = Path(__file__).parent
 SECTIONS = ("stats", "rank", "qr_panel")
@@ -16,7 +17,9 @@ def build_monitor_page() -> str:
     page = (FOLDER / "monitor.html").read_text(encoding="utf-8")
     for name in SECTIONS:
         page = page.replace(f"__SECTION_{name}__", (FOLDER / f"{name}.html").read_text(encoding="utf-8"))
-    page = page.replace("__STATUS_ZH__", json.dumps(STATUS, ensure_ascii=False))
+    page = page.replace("__STATUS__", json.dumps(STATUS, ensure_ascii=False))
+    page = page.replace("__UI_TEXT__", json.dumps(UI, ensure_ascii=False)).replace("__DEFAULT_LANG__", DEFAULT_LANG)
+    page = page.replace("__ICON_globe__", icon_svg("globe"))
     return fill_colors(page)
 
 

@@ -26,7 +26,7 @@ CHIP_W, CHIP_H, CHIP_GAP, CHIPS_PER_ROW = 60, 40, 8, 6
 WATCH_ROW = 30
 WATCH_COLUMNS = (WIDTH / 2 - 110, WIDTH / 2, WIDTH / 2 + 110)
 MENU_W, MENU_H, MENU_BUTTON_H, MENU_GAP = 300, 236, 56, 14
-LANG_BUTTON = (PAD + 30, HEADER_Y, 60, 32)
+LANG_BUTTON = (PAD + 40, HEADER_Y, 80, 32)
 
 
 class AppWindow:
@@ -100,7 +100,7 @@ class AppWindow:
         center_x, center_y, width, height = LANG_BUTTON
         tag = self.paint.new_tag()
         self.paint.rect(center_x - width / 2, center_y - height / 2, width, height, theme.PANEL, tag, radius=8)
-        self.paint.text(center_x, center_y, self.t("lang_button"), 13, theme.MUTED, bold=True, tag=tag)
+        self.paint.icon_text(center_x, center_y, "globe", self.t("lang_button"), 13, theme.MUTED, tag=tag)
         self.paint.bind(tag, "lang")
 
     # 叉叉按下後 置中的確認選單

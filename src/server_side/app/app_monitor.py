@@ -20,6 +20,7 @@ def run(server: "GameServer") -> None:
             redraw()
 
     window = MonitorWindow(on_action=lambda action: keys.on_action(action))
-    keys = MonitorInput(window.take_target, server.set_target, on_change=redraw, stop_round=server.stop_round)
+    keys = MonitorInput(window.take_target, server.set_target, on_change=redraw, stop_round=server.stop_round,
+                        toggle_lang=window.toggle_lang)
     window.every(500, refresh_if_changed)
     window.run()

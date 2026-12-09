@@ -115,6 +115,12 @@ def _rect(el: ET.Element) -> str:
             f"V{y + r}A{r} {r} 0 0 1 {x + r} {y}Z")
 
 
+# 圓形 用兩段半圓弧畫
+def _circle(el) -> str:
+    cx, cy, r = float(el.get("cx")), float(el.get("cy")), float(el.get("r"))
+    return f"M{cx - r} {cy}A{r} {r} 0 1 0 {cx + r} {cy}A{r} {r} 0 1 0 {cx - r} {cy}Z"
+
+
 @lru_cache
 def _shapes(name: str) -> list[list[tuple[float, float]]]:
     root = ET.parse(ICONS / f"{name}.svg").getroot()
@@ -125,6 +131,8 @@ def _shapes(name: str) -> list[list[tuple[float, float]]]:
             shapes += _path(el.get("d"))
         elif tag == "rect":
             shapes += _path(_rect(el))
+        elif tag == "circle":
+            shapes += _path(_circle(el))
     return shapes
 
 
