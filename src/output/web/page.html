@@ -81,7 +81,8 @@
   .key { height: clamp(56px, 10dvh, 76px); border: none; border-radius: 12px; background: var(--key); color: var(--text); font-size: 28px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
   .key.send { background: var(--accent); color: var(--box-text); }
 
-  .lobby { align-items: center; justify-content: flex-start; padding-top: 10dvh; }
+  .lobby { align-items: center; justify-content: flex-start; padding-top: 10dvh; overflow-y: auto; }
+  .lobby > * { flex-shrink: 0; }
   .name-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
   .lobby-board { width: 100%; max-width: 340px; margin-top: 20px; }
   .lobby-board .board-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; text-align: center; }
@@ -140,7 +141,7 @@
   .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
   .watch-scroll td { font-size: 18px; }
   .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
-  #lobby-view .watch-scroll { display: none; flex: none; max-height: 34dvh; }
+  #lobby-view .watch-scroll { display: none; flex: none; overflow: visible; }
   #lobby-view .watch.picked .watch-scroll { display: block; }
   .app.picking #lobby-board { display: none; }
   .hidden { display: none !important; }
