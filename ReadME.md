@@ -19,9 +19,9 @@
 
 <details><summary>展開查看示例圖</summary>
 
-| 大廳 | 鍵盤 | 筆記 |
-| --- | --- | --- |
-| ![lobby](docs/demo/lobby.png) | ![keypad](docs/demo/keypad.png) | ![note](docs/demo/note.png) |
+| 大廳 | 鍵盤 | 筆記 | 觀看 |
+| --- | --- | --- | --- |
+| ![lobby](docs/demo/lobby.png) | ![keypad](docs/demo/keypad.png) | ![note](docs/demo/note.png) | ![watch](docs/demo/watch.png) |
 
 </details>
 
