@@ -46,7 +46,7 @@ def run(server: "GameServer", tunnel: str = LOCAL) -> None:
     register(app, build_page(), players.view_for, players.leave)
     register_remote(app, players.view_for)
     actions = MonitorActions(server.snapshot, server.set_target, server.force_end, server.kick, server.set_time_limit,
-                             server.clear_leaderboard)
+                             server.clear_leaderboard, server.kick_all)
     register_monitor(app, build_monitor_page(), build_login_page, token, actions, qr_svg)
     threading.Thread(target=app.run, kwargs={"host": "0.0.0.0", "port": port, "threaded": True}, daemon=True).start()
     threading.Thread(target=players.sweep_forever, daemon=True).start()

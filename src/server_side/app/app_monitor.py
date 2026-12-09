@@ -28,6 +28,6 @@ def run(server: "GameServer", lang: str = ZH) -> None:
         remember_lang(window.lang)
     keys = MonitorInput(window.take_target, server.set_target, server.force_end, server.kick, on_change=redraw,
                         set_time_limit=server.set_time_limit, clear_board=server.clear_leaderboard,
-                        on_lang=switch_lang)
+                        on_lang=switch_lang, kick_all=server.kick_all)
     window.every(500, refresh_if_changed)
     window.run()

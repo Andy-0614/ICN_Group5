@@ -6,7 +6,7 @@ from interface.messages import ZH
 from interface.ui_text import ui
 from input.app.monitor_input import BOARD_TAB, PLAYERS_TAB, RANK_TAB
 from output.app.monitor.board_panel import draw_board
-from output.app.monitor.controls import draw_end_button, draw_tabs, draw_time_limit
+from output.app.monitor.controls import draw_end_button, draw_kick_all_button, draw_tabs, draw_time_limit
 from output.app.monitor.players_panel import draw_players
 from output.app.monitor.qr_panel import draw_qr_panel
 from output.app.monitor.rank_panel import draw_rank
@@ -44,6 +44,7 @@ class MonitorWindow:
         self.paint.text(28, 40, "1A2B Monitor", 28, theme.TEXT, anchor="w", bold=True)
         self._lang_button()
         draw_end_button(self.paint, data["on"], "end" in armed, self.lang)
+        draw_kick_all_button(self.paint, data["connected"], "kick_all" in armed, self.lang)
         draw_stats(self.paint, data, show_answer, self.lang)
         draw_tabs(self.paint, tuple((name, ui(key, self.lang)) for name, key in TABS), tab)
         draw_time_limit(self.paint, data["time_limit"], self.lang)

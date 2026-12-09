@@ -6,6 +6,7 @@ from output.app.painter import Painter
 
 PANEL_RIGHT = 554
 END_W, END_H, END_TOP = 168, 36, 22
+KICK_ALL_W, KICK_ALL_GAP = 168, 8
 TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 92
 ARMED_TEXT = "#ffffff"
 STEP_SIZE = 28
@@ -23,6 +24,21 @@ def draw_end_button(paint: Painter, on: bool, armed: bool, lang: str = ZH) -> No
     paint.text(left + END_W / 2, END_TOP + END_H / 2, ui("end_confirm" if armed else "end_round", lang), 14,
                ARMED_TEXT if armed else theme.ERROR, bold=True, tag=tag)
     paint.bind(tag, "end")
+
+
+# 讓所有人斷線 放在強制結束的左邊 沒有人連線時不能按
+def draw_kick_all_button(paint: Painter, connected: int, armed: bool, lang: str = ZH) -> None:
+    left = PANEL_RIGHT - END_W - KICK_ALL_GAP - KICK_ALL_W
+    center_x, center_y = left + KICK_ALL_W / 2, END_TOP + END_H / 2
+    if not connected:
+        paint.rect(left, END_TOP, KICK_ALL_W, END_H, theme.BOX_DISABLED, radius=8)
+        paint.text(center_x, center_y, ui("kick_all", lang), 14, theme.MUTED, bold=True)
+        return
+    tag = paint.new_tag()
+    paint.rect(left, END_TOP, KICK_ALL_W, END_H, theme.ERROR if armed else theme.PANEL, tag, radius=8)
+    paint.text(center_x, center_y, ui("kick_all_confirm" if armed else "kick_all", lang), 14,
+               ARMED_TEXT if armed else theme.ERROR, bold=True, tag=tag)
+    paint.bind(tag, "kick_all")
 
 
 def draw_tabs(paint: Painter, tabs: tuple[tuple[str, str], ...], current: str) -> None:

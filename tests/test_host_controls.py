@@ -85,7 +85,8 @@ def monitor():
                              end_round=lambda: calls.append("end") or True,
                              kick=lambda player: calls.append(player) or True,
                              set_time_limit=lambda minutes: calls.append(minutes) or True,
-                             clear_leaderboard=lambda: calls.append("clear") or True)
+                             clear_leaderboard=lambda: calls.append("clear") or True,
+                             kick_all=lambda: calls.append("kick_all") or True)
     app = Flask(__name__)
     register_monitor(app, "page", lambda message: message, TOKEN, actions, lambda _: "")
     return app.test_client(), calls
@@ -139,3 +140,39 @@ def test_monitor_clear_leaderboard_route(monitor):
     client.set_cookie(COOKIE, TOKEN)
     assert client.post("/monitor/leaderboard/clear").get_json() == {"ok": True}
     assert calls == ["clear"]
+
+
+def test_kick_all_disconnects_every_player(server):
+    a, b = players(server, 2)
+    assert server.kick_all()
+    assert a.state.notice_kind == "kicked" and a.state.closed
+    assert b.state.notice_kind == "kicked" and b.state.closed
+    assert not server.game.user
+
+
+def test_kick_all_with_nobody_connected_is_refused(server):
+    assert not server.kick_all()
+
+
+def test_kicked_everyone_can_connect_again(server):
+    a, b = players(server, 2)
+    server.kick_all()
+    assert a.connect() and b.connect()
+    assert len(server.game.user) == 2
+
+
+def test_monitor_kick_all_route(monitor):
+    client, calls = monitor
+    assert client.post("/monitor/kick_all").status_code == 403
+    client.set_cookie(COOKIE, TOKEN)
+    assert client.post("/monitor/kick_all").get_json() == {"ok": True}
+    assert calls == ["kick_all"]
+
+
+def test_terminal_kick_all_needs_to_be_typed_twice(server):
+    players(server, 2)
+    guard = cli_monitor.ConfirmGuard()
+    cli_monitor.handle(server, guard, "kickall")
+    assert len(server.game.user) == 2
+    cli_monitor.handle(server, guard, "kickall")
+    assert not server.game.user

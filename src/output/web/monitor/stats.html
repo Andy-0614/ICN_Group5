@@ -9,6 +9,7 @@
   .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
   .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
   .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+  .buttons { display: flex; gap: 8px; }
   .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
   .danger.armed { background: var(--error); color: #ffffff; }
   .danger:disabled { opacity: 0.45; cursor: default; }
@@ -24,7 +25,10 @@
     <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> <span data-i18n="minutes_note"></span>
     <button id="save-limit" data-i18n="save"></button>
   </label>
-  <button class="danger" id="end-round"></button>
+  <div class="buttons">
+    <button class="danger" id="kick-all"></button>
+    <button class="danger" id="end-round"></button>
+  </div>
 </div>
 <script>
   let showAnswer = false;
@@ -41,6 +45,8 @@
   limitInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveLimit(); });
   const endButton = document.getElementById("end-round");
   endButton.addEventListener("click", () => confirmTap("end", () => postAction("end")));
+  const kickAllButton = document.getElementById("kick-all");
+  kickAllButton.addEventListener("click", () => confirmTap("kick_all", () => postAction("kick_all")));
   document.getElementById("stat-answer-box").addEventListener("click", () => {
     showAnswer = !showAnswer;
     renderAll();
@@ -56,5 +62,9 @@
     endButton.disabled = !data.on;
     endButton.classList.toggle("armed", armed);
     endButton.textContent = t(armed ? "end_confirm" : "end_round");
+    const kickAllArmed = data.connected > 0 && isArmed("kick_all");
+    kickAllButton.disabled = !data.connected;
+    kickAllButton.classList.toggle("armed", kickAllArmed);
+    kickAllButton.textContent = t(kickAllArmed ? "kick_all_confirm" : "kick_all");
   });
 </script>

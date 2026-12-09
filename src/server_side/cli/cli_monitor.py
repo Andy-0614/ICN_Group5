@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 END_COMMAND = "end"
 CLEAR_COMMAND = "clear"
+KICK_ALL_COMMAND = "kickall"
 
 
 def show_help(lang: str) -> None:
@@ -44,6 +45,12 @@ def handle(server: "GameServer", guard: ConfirmGuard, command: str, lang: str = 
             server.clear_leaderboard()
         else:
             terminal_log.info("server", ui("clear_again", lang, seconds=CONFIRM_SECONDS))
+        return
+    if command == KICK_ALL_COMMAND:
+        if guard.confirm(KICK_ALL_COMMAND):
+            server.kick_all()
+        else:
+            terminal_log.info("server", ui("kick_all_again", lang, seconds=CONFIRM_SECONDS))
         return
     if command != END_COMMAND:
         show_help(lang)

@@ -79,6 +79,17 @@ class GameServer:
         terminal_log.info("server", "player kicked by host")
         return True
 
+    # 主辦方讓所有人斷線 包含沒在看的裝置 每個人都可以馬上重新連線
+    def kick_all(self) -> bool:
+        with self.lock:
+            digests = list(self.game.user)
+        kicked_count = 0
+        for digest in digests:
+            if self.kick(digest):
+                kicked_count = kicked_count + 1
+        terminal_log.info("server", f"kicked {kicked_count} players")
+        return kicked_count > 0
+
     # 主辦方清除累積排行 存檔並通知所有人
     def clear_leaderboard(self) -> bool:
         with self.lock:

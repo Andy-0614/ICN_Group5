@@ -48,6 +48,8 @@ UI = {
         "answer_toggle": "點一下顯示 / 隱藏",
         "end_round": "強制結束本局",
         "end_confirm": "再按一次確認結束",
+        "kick_all": "讓所有人斷線",
+        "kick_all_confirm": "再按一次確認斷線",
         "next_limit": "下一局時間限制",
         "next_limit_short": "下一局時間限制",
         "status_on": "遊戲進行中",
@@ -90,10 +92,11 @@ UI = {
         "cli_help": "j 進入 | s 準備（再按一次取消）| n 名字 改名 | 數字 猜 | x x 退出這場 | q q 離開",
         "cli_target": "連線目標 [{default}]：",
         "cli_board_title": "累積排行（用 n 名字 取名後才會記錄）：",
-        "monitor_help": "指令：end（輸入兩次）強制結束本局 | clear（輸入兩次）清除累積排行 | "
+        "monitor_help": "指令：end（輸入兩次）強制結束本局 | kickall（輸入兩次）讓所有人斷線 | clear（輸入兩次）清除累積排行 | "
                         "time 分鐘 設定下一局時間限制（0 = 不限時，最多 {max}）| help",
         "no_round": "目前沒有進行中的局",
         "end_again": "{seconds} 秒內再輸入一次 end 才會強制結束",
+        "kick_all_again": "{seconds} 秒內再輸入一次 kickall 才會讓所有人斷線",
         "clear_again": "{seconds} 秒內再輸入一次 clear 才會清除累積排行",
     },
     EN: {
@@ -138,6 +141,8 @@ UI = {
         "answer_toggle": "Click to show / hide",
         "end_round": "End round",
         "end_confirm": "Tap again to end",
+        "kick_all": "Disconnect everyone",
+        "kick_all_confirm": "Tap again to disconnect",
         "next_limit": "Next round time limit",
         "next_limit_short": "Next limit",
         "status_on": "In progress",
@@ -179,10 +184,11 @@ UI = {
         "cli_help": "j enter | s ready (again to cancel) | n NAME rename | digits guess | x x leave round | q q quit",
         "cli_target": "target [{default}]: ",
         "cli_board_title": "leaderboard (set a name with n NAME to be ranked):",
-        "monitor_help": "commands: end (twice) force-end the round | clear (twice) clear the leaderboard | "
+        "monitor_help": "commands: end (twice) force-end the round | kickall (twice) disconnect everyone | clear (twice) clear the leaderboard | "
                         "time MINUTES time limit for next round (0 = none, max {max}) | help",
         "no_round": "no round is running",
         "end_again": "type end again within {seconds} s to force-end the round",
+        "kick_all_again": "type kickall again within {seconds} s to disconnect everyone",
         "clear_again": "type clear again within {seconds} s to clear the leaderboard",
     },
 }
