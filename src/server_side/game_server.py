@@ -279,7 +279,7 @@ class GameServer:
             finally:
                 self.detach(seat[0], addr, keep_seat=True, channel=conn)
 
-    def serve(self, show: Callable[["GameServer"], None]) -> None:
+    def serve(self, show: Callable[[GameServer], None]) -> None:
         with winsock(), MySocket() as srv:
             srv.bind(*self.addr)
             srv.listen()

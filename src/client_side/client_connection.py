@@ -55,9 +55,9 @@ class ClientConnection:
         self._winsock.__enter__()
         try:
             ip = resolve_ipv4(self.server[0])
-        except OSError:
+        except OSError as error:
             self._winsock.__exit__(None, None, None)
-            raise ConnectionError(f"cannot resolve {self.server[0]}")
+            raise ConnectionError(f"cannot resolve {self.server[0]}") from error
         while True:
             sock = MySocket()
             me = ("0.0.0.0", random.randint(50000, 60000))
@@ -68,10 +68,10 @@ class ClientConnection:
                 continue
             try:
                 sock.connect(ip, self.server[1])
-            except OSError:
+            except OSError as error:
                 sock.close()
                 self._winsock.__exit__(None, None, None)
-                raise ConnectionError(f"cannot connect to {self.server[0]}:{self.server[1]}")
+                raise ConnectionError(f"cannot connect to {self.server[0]}:{self.server[1]}") from error
             self.sock, self.me = sock, me
             break
         threading.Thread(target=self._receive, daemon=True).start()

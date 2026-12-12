@@ -9,15 +9,11 @@ DIGITS = "0123456789"
 
 # 1A2B 遊戲判斷
 def check(val: str, ans: str, target_len: int) -> str:
-    is_all_number = lambda s: s.isascii() and s.isdigit()
-    is_ok_length = lambda s: len(s) == target_len
-    is_no_repeat = lambda s: len(set(s)) == len(s)
-
-    if not is_all_number(val):
+    if not (val.isascii() and val.isdigit()):
         return "must be all numbers"
-    elif not is_ok_length(val) or not is_ok_length(ans):
+    if len(val) != target_len or len(ans) != target_len:
         return "the length is wrong"
-    elif not is_no_repeat(val):
+    if len(set(val)) != len(val):
         return "number cannot repeat"
 
     a = sum(v == ans_c for v, ans_c in zip(val, ans))

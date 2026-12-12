@@ -22,7 +22,7 @@ REPLACE_RETRIES, REPLACE_WAIT_SECONDS = 20, 0.05
 def read_file(file: Path) -> dict:
     if not file.exists():
         return {}
-    with open(file, "r", encoding="utf-8") as jsonfile:
+    with open(file, encoding="utf-8") as jsonfile:
         return json.load(jsonfile)
 
 

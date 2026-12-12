@@ -20,7 +20,7 @@ def show_help(lang: str) -> None:
 
 
 # server 終端機指令 沒有可讀的終端機時就只是等待
-def run(server: "GameServer", lang: str = EN) -> None:
+def run(server: GameServer, lang: str = EN) -> None:
     show_help(lang)
     guard = ConfirmGuard()
     try:
@@ -31,7 +31,7 @@ def run(server: "GameServer", lang: str = EN) -> None:
             time.sleep(1)
 
 
-def handle(server: "GameServer", guard: ConfirmGuard, command: str, lang: str = EN) -> None:
+def handle(server: GameServer, guard: ConfirmGuard, command: str, lang: str = EN) -> None:
     if not command:
         return
     head, _, argument = command.partition(" ")
