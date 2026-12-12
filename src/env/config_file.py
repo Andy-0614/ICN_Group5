@@ -9,7 +9,7 @@ DEFAULTS = {
     "len": 4,
     "guess_delay": 3,
     "port": 2026,
-    "web_port": 5000,
+    "web_port": 8000,
     "server_web_port": 80,
     "reconnect_grace": 60,
     "time_limit": 600,

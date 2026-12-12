@@ -104,6 +104,7 @@ UI = {
         "cli_help": "j 進入 | s 準備（再按一次取消）| n 名字 改名 | 數字 猜 | x x 退出這場 | q q 離開",
         "cli_target": "連線目標 [{default}]：",
         "cli_board_title": "累積排行（用 n 名字 取名後才會記錄）：",
+        "web_port_busy": "port {port} 無法使用（被其他程式佔用或被 Windows 保留），請換一個 port，例如 uv run src/client.py web {example}",
         "monitor_help": "指令：end（輸入兩次）強制結束本局 | kickall（輸入兩次）讓所有人斷線 | clear（輸入兩次）清除累積排行 | "
                         "time 分鐘 設定下一局時間限制（0 = 不限時，最多 {max}）| help",
         "no_round": "目前沒有進行中的局",
@@ -208,6 +209,7 @@ UI = {
         "cli_help": "j enter | s ready (again to cancel) | n NAME rename | digits guess | x x leave round | q q quit",
         "cli_target": "target [{default}]: ",
         "cli_board_title": "leaderboard (set a name with n NAME to be ranked):",
+        "web_port_busy": "port {port} is not available (used by another program or reserved by Windows), try another one, e.g. uv run src/client.py web {example}",
         "monitor_help": "commands: end (twice) force-end the round | kickall (twice) disconnect everyone | clear (twice) clear the leaderboard | "
                         "time MINUTES time limit for next round (0 = none, max {max}) | help",
         "no_round": "no round is running",

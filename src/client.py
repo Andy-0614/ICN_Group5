@@ -20,10 +20,7 @@ def main(args: list[str]) -> None:
         return
     client = import_module(MODES[mode])
     lang = pick_lang(choice)
-    if mode == "web":
-        client.run(int(extra[0]) if extra else None)
-    else:
-        client.run(lang)
+    client.run(lang, *map(int, extra))
 
 
 if __name__ == "__main__":
