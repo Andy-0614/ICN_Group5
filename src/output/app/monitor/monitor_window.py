@@ -8,14 +8,17 @@ from input.app.monitor_input import BOARD_TAB, PLAYERS_TAB, RANK_TAB
 from output.app.monitor.board_panel import draw_board
 from output.app.monitor.controls import draw_end_button, draw_kick_all_button, draw_tabs, draw_time_limit
 from output.app.monitor.players_panel import draw_players
-from output.app.monitor.qr_panel import draw_qr_panel
+from output.app.monitor.qr_panel import CENTER as QR_CENTER, QR_SIZE, draw_qr_panel
 from output.app.monitor.rank_panel import draw_rank
 from output.app.monitor.stats_panel import draw_stats
 from output.app.painter import Painter, prepare_windows, set_window_icon
 
 WIDTH, HEIGHT = 980, 620
 TABS = ((RANK_TAB, "tab_rank"), (PLAYERS_TAB, "tab_players"), (BOARD_TAB, "tab_board"))
-LANG_LEFT, LANG_Y, LANG_W, LANG_H = 262, 40, 56, 28
+TITLE, TITLE_X, TITLE_Y, TITLE_SIZE = "1A2B Monitor", 28, 40, 28
+# 語言按鈕在右上角 和 QR code 右緣對齊 標題旁邊放的是強制結束與讓所有人斷線
+LANG_W, LANG_H = 56, 28
+LANG_LEFT, LANG_Y = QR_CENTER + QR_SIZE / 2 - LANG_W, TITLE_Y
 
 
 class MonitorWindow:
@@ -23,7 +26,7 @@ class MonitorWindow:
         prepare_windows()
         self.lang = lang
         self.root = tk.Tk()
-        self.root.title("1A2B Monitor")
+        self.root.title(TITLE)
         set_window_icon(self.root)
         self.root.configure(bg=theme.BG)
         self.root.resizable(False, False)
@@ -41,7 +44,7 @@ class MonitorWindow:
 
     def render(self, data: dict, show_answer: bool, tab: str, armed: frozenset[str]) -> None:
         self.canvas.delete("all")
-        self.paint.text(28, 40, "1A2B Monitor", 28, theme.TEXT, anchor="w", bold=True)
+        self.paint.text(TITLE_X, TITLE_Y, TITLE, TITLE_SIZE, theme.TEXT, anchor="w", bold=True)
         self._lang_button()
         draw_end_button(self.paint, data["on"], "end" in armed, self.lang)
         draw_kick_all_button(self.paint, data["connected"], "kick_all" in armed, self.lang)
@@ -56,7 +59,7 @@ class MonitorWindow:
             draw_rank(self.paint, data, self.lang)
         draw_qr_panel(self.paint, data, self.target_entry, self.lang)
 
-    # 標題旁邊切換語言 顯示的是另一種語言的名稱
+    # 右上角切換語言 顯示的是另一種語言的名稱
     def _lang_button(self) -> None:
         tag = self.paint.new_tag()
         self.paint.rect(LANG_LEFT, LANG_Y - LANG_H / 2, LANG_W, LANG_H, theme.PANEL, tag, radius=8)

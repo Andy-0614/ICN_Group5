@@ -6,7 +6,8 @@ from interface.ui_text import ui
 from output.app.painter import Painter
 from output.qr_code import qr_image
 
-CENTER, TOP, QR_SIZE = 772, 28, 340
+# 上緣和左邊的統計卡片對齊 上方留給語言按鈕
+CENTER, TOP, QR_SIZE = 772, 76, 340
 
 
 def draw_qr_panel(paint: Painter, data: dict, entry: tk.Entry, lang: str = ZH) -> None:

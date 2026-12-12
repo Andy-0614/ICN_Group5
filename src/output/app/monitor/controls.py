@@ -5,8 +5,9 @@ from interface.ui_text import ui
 from output.app.painter import Painter
 
 PANEL_RIGHT = 554
-END_W, END_H, END_TOP = 168, 36, 22
-KICK_ALL_W, KICK_ALL_GAP = 168, 8
+# 兩個按鈕都在標題右邊 寬度要放得下最長的英文確認文字 又不能壓到標題
+END_W, END_H, END_TOP = 132, 36, 22
+KICK_ALL_W, KICK_ALL_GAP = 178, 8
 TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 92
 ARMED_TEXT = "#ffffff"
 STEP_SIZE = 28
