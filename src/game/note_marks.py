@@ -1,5 +1,6 @@
+from game.rules import DIGITS
+
 MARK_NONE, MARK_MAYBE, MARK_NOT = 0, 1, 2
-DIGITS = "0123456789"
 DOUBLE_TAP_SECONDS = 0.35
 
 

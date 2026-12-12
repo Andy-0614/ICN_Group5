@@ -1,5 +1,3 @@
-import time
-
 import pytest
 
 import server_side.game_server as game_server

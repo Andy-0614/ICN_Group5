@@ -19,9 +19,6 @@ class ConfirmGuard:
         self.armed = {key: now + CONFIRM_SECONDS}
         return False
 
-    def is_armed(self, key: str) -> bool:
-        return self.armed.get(key, float("-inf")) > self.clock()
-
     def armed_keys(self) -> frozenset[str]:
         now = self.clock()
         return frozenset(key for key, until in self.armed.items() if until > now)
