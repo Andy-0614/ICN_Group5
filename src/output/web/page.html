@@ -111,22 +111,6 @@
   .name-input { flex: 1; min-width: 0; font: 16px var(--font); text-align: center; padding: 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
   .name-save { font: 700 15px var(--font); padding: 0 16px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); cursor: pointer; }
   .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
-  /* 按鈕回饋 按下縮小下沉 滑過放大 顏色變化沿用原本的 (使用者指定保留) */
-  button, .box { transition: transform 120ms ease-out; }
-  @media (hover: hover) {
-    button:not(:disabled):hover, .box:hover { transform: scale(1.04); filter: brightness(0.95); }
-  }
-  button:not(:disabled):active, .box:active, [data-pressed="true"] { transform: translateY(1px) scale(0.95); transition-duration: 70ms; }
-  [data-state="error"] { animation: button-shake 240ms ease-out; }
-  @keyframes button-shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-4px); }
-    75% { transform: translateX(4px); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    button, .box, button:not(:disabled):hover, button:not(:disabled):active, .box:hover, .box:active, [data-pressed="true"] { transition: none; transform: none; }
-    [data-state="error"] { animation: none; }
-  }
   .watch { display: none; flex-direction: column; width: 100%; margin-top: 12px; }
   .app.watching .watch { display: flex; }
   #keypad-view .watch { flex: 1; min-height: 0; }
@@ -157,6 +141,7 @@
     .app.playing #keypad-view .boxes { display: none; }
   }
 </style>
+__SHARED__
 </head>
 <body>
 <div class="app" id="app">
@@ -278,28 +263,6 @@
   </div>
 </div>
 <script>
-  // 介面語言 預設跟瀏覽器 選過就記在瀏覽器
-  const UI = __UI_TEXT__;
-  const LANG_KEY = "1a2b-lang";
-  let lang = localStorage.getItem(LANG_KEY) || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
-  if (!UI[lang]) lang = "en";
-  function t(key, values = {}) {
-    return (UI[lang][key] || UI.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
-  }
-  function applyLang() {
-    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
-    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
-    document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
-    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
-    document.querySelectorAll("[data-position]").forEach((el) => (el.textContent = t("position", { n: el.dataset.position })));
-  }
-  function toggleLang() {
-    lang = lang === "zh" ? "en" : "zh";
-    localStorage.setItem(LANG_KEY, lang);
-    applyLang();
-    version = -1;
-    render();
-  }
   applyLang();
 
   const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
@@ -335,27 +298,6 @@
   let armedKey = "", armedUntil = 0;
   function isArmed(key) {
     return armedKey === key && performance.now() < armedUntil;
-  }
-  // 按鈕回饋 抖動 按下動畫 文字還原 連點時先清掉舊計時器 不疊加
-  const SHAKE_MS = 240, PULSE_MS = 100, FLASH_MS = 1500;
-  function shake(el) {
-    el.dataset.state = "";
-    void el.offsetWidth;
-    el.dataset.state = "error";
-    clearTimeout(el.shakeTimer);
-    el.shakeTimer = setTimeout(() => delete el.dataset.state, SHAKE_MS);
-  }
-  function pulse(el) {
-    if (!el) return;
-    el.dataset.pressed = "true";
-    clearTimeout(el.pulseTimer);
-    el.pulseTimer = setTimeout(() => delete el.dataset.pressed, PULSE_MS);
-  }
-  function flashText(el, key) {
-    if (!el) return;
-    clearTimeout(el.flashTimer);
-    el.textContent = t(key);
-    el.flashTimer = setTimeout(() => (el.textContent = t(el.dataset.i18n)), FLASH_MS);
   }
 
   function confirmTap(key, action) {
@@ -662,7 +604,11 @@
       const number = Number(target.dataset.watch);
       return send("w" + (number === state.watch_number ? 0 : number));
     }
-    if ("langToggle" in target.dataset) return toggleLang();
+    if ("langToggle" in target.dataset) {
+      toggleLang();
+      version = -1;
+      return render();
+    }
     if ("saveName" in target.dataset) return saveName();
     if ("submit" in target.dataset) return submit();
   }
