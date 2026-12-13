@@ -1,7 +1,7 @@
 from interface import theme
 from interface.messages import ZH
 from interface.ui_text import ui
-from output.app.monitor.controls import ARMED_TEXT
+from output.app.monitor.controls import danger_button
 from output.app.monitor.rank_panel import CELL_PAD, LEFT, RIGHT, ROW_H, TOP, column_width, column_x
 from output.app.painter import Painter
 
@@ -28,13 +28,6 @@ def draw_board(paint: Painter, data: dict, armed: frozenset[str], lang: str = ZH
             paint.text(column_x(index, COLUMNS), y, str(value), 16, theme.ACCENT if row == 0 else theme.TEXT,
                        max_width=column_width(COLUMNS) - CELL_PAD)
         paint.line(LEFT, y + ROW_H / 2, RIGHT, theme.LINE)
-    draw_clear(paint, TOP + 44 + APP_ROWS * ROW_H - ROW_H / 2 + CLEAR_GAP, "clear" in armed, lang)
-
-
-def draw_clear(paint: Painter, top: float, armed: bool, lang: str = ZH) -> None:
-    tag = paint.new_tag()
-    left = RIGHT - CLEAR_W
-    paint.rect(left, top, CLEAR_W, CLEAR_H, theme.ERROR if armed else theme.PANEL, tag, radius=6)
-    paint.text(left + CLEAR_W / 2, top + CLEAR_H / 2, ui("board_clear_confirm" if armed else "board_clear", lang), 13,
-               ARMED_TEXT if armed else theme.ERROR, bold=True, tag=tag)
-    paint.bind(tag, "clear")
+    clear_top = TOP + 44 + APP_ROWS * ROW_H - ROW_H / 2 + CLEAR_GAP
+    danger_button(paint, (RIGHT - CLEAR_W, clear_top, CLEAR_W, CLEAR_H), ("board_clear", "board_clear_confirm"),
+                  "clear" in armed, "clear", lang, size=13, radius=6)

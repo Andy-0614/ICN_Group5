@@ -48,7 +48,7 @@ def ntohs(port: int) -> int:
 
 
 # ---- IP 文字轉成 4 bytes 因為系統只吃 bytes ----
-def inet_pton(ip: str) -> "ctypes.Array[ctypes.c_ubyte]":
+def inet_pton(ip: str) -> ctypes.Array[ctypes.c_ubyte]:
     buf = IPV4_BYTES()
     ret = ws2.inet_pton(AF_INET, ip.encode(TEXT_ENCODING), ctypes.byref(buf))
     if ret == INET_PTON_INVALID:  # 格式錯跟系統錯分開報 因為格式錯是呼叫的人的問題
@@ -59,7 +59,7 @@ def inet_pton(ip: str) -> "ctypes.Array[ctypes.c_ubyte]":
 
 
 # ---- 4 bytes 轉回 IP 文字 因為要顯示給人看 ----
-def inet_ntop(addr: "ctypes.Array[ctypes.c_ubyte]") -> str:
+def inet_ntop(addr: ctypes.Array[ctypes.c_ubyte]) -> str:
     out = ctypes.create_string_buffer(INET_ADDRSTRLEN)
     ret = ws2.inet_ntop(AF_INET, ctypes.byref(addr), out, INET_ADDRSTRLEN)
     if ret is None:  # 失敗的時候 回覆 NULL = None

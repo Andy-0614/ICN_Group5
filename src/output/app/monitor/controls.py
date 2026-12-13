@@ -5,40 +5,41 @@ from interface.ui_text import ui
 from output.app.painter import Painter
 
 PANEL_RIGHT = 554
-END_W, END_H, END_TOP = 168, 36, 22
-KICK_ALL_W, KICK_ALL_GAP = 168, 8
+# 兩個按鈕都在標題右邊 寬度要放得下最長的英文確認文字 又不能壓到標題
+END_W, END_H, END_TOP = 132, 36, 22
+KICK_ALL_W, KICK_ALL_GAP = 178, 8
 TAB_LEFT, TAB_Y, TAB_GAP = 28, 178, 92
 ARMED_TEXT = "#ffffff"
 STEP_SIZE = 28
 LIMIT_VALUE_W = 84
 
 
-def draw_end_button(paint: Painter, on: bool, armed: bool, lang: str = ZH) -> None:
-    left = PANEL_RIGHT - END_W
-    if not on:
-        paint.rect(left, END_TOP, END_W, END_H, theme.BOX_DISABLED, radius=8)
-        paint.text(left + END_W / 2, END_TOP + END_H / 2, ui("end_round", lang), 14, theme.MUTED, bold=True)
+# 要按兩次才算數的紅字按鈕 第一次按下變成紅底的確認狀態 keys 是平常與確認時的文字
+def danger_button(paint: Painter, box: tuple[float, float, int, int], keys: tuple[str, str], armed: bool, action: str,
+                  lang: str = ZH, enabled: bool = True, size: int = 14, radius: int = 8) -> None:
+    left, top, width, height = box
+    center_x, center_y = left + width / 2, top + height / 2
+    if not enabled:
+        paint.rect(left, top, width, height, theme.BOX_DISABLED, radius=radius)
+        paint.text(center_x, center_y, ui(keys[0], lang), size, theme.MUTED, bold=True)
         return
     tag = paint.new_tag()
-    paint.rect(left, END_TOP, END_W, END_H, theme.ERROR if armed else theme.PANEL, tag, radius=8)
-    paint.text(left + END_W / 2, END_TOP + END_H / 2, ui("end_confirm" if armed else "end_round", lang), 14,
-               ARMED_TEXT if armed else theme.ERROR, bold=True, tag=tag)
-    paint.bind(tag, "end")
+    paint.rect(left, top, width, height, theme.ERROR if armed else theme.PANEL, tag, radius=radius)
+    paint.text(center_x, center_y, ui(keys[1] if armed else keys[0], lang), size, ARMED_TEXT if armed else theme.ERROR,
+               bold=True, tag=tag)
+    paint.bind(tag, action)
+
+
+def draw_end_button(paint: Painter, on: bool, armed: bool, lang: str = ZH) -> None:
+    danger_button(paint, (PANEL_RIGHT - END_W, END_TOP, END_W, END_H), ("end_round", "end_confirm"), armed, "end", lang,
+                  enabled=on)
 
 
 # 讓所有人斷線 放在強制結束的左邊 沒有人連線時不能按
 def draw_kick_all_button(paint: Painter, connected: int, armed: bool, lang: str = ZH) -> None:
     left = PANEL_RIGHT - END_W - KICK_ALL_GAP - KICK_ALL_W
-    center_x, center_y = left + KICK_ALL_W / 2, END_TOP + END_H / 2
-    if not connected:
-        paint.rect(left, END_TOP, KICK_ALL_W, END_H, theme.BOX_DISABLED, radius=8)
-        paint.text(center_x, center_y, ui("kick_all", lang), 14, theme.MUTED, bold=True)
-        return
-    tag = paint.new_tag()
-    paint.rect(left, END_TOP, KICK_ALL_W, END_H, theme.ERROR if armed else theme.PANEL, tag, radius=8)
-    paint.text(center_x, center_y, ui("kick_all_confirm" if armed else "kick_all", lang), 14,
-               ARMED_TEXT if armed else theme.ERROR, bold=True, tag=tag)
-    paint.bind(tag, "kick_all")
+    danger_button(paint, (left, END_TOP, KICK_ALL_W, END_H), ("kick_all", "kick_all_confirm"), armed, "kick_all", lang,
+                  enabled=connected > 0)
 
 
 def draw_tabs(paint: Painter, tabs: tuple[tuple[str, str], ...], current: str) -> None:

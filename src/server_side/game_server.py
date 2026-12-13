@@ -12,6 +12,7 @@ from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
 from interface.types import ALL, Addr, Channel, Event
 from mysocket import MySocket, winsock
+from mysocket.s00_constants import INADDR_ANY
 from mysocket.s12_local_ip import local_ipv4
 from output import terminal_log
 from output.net.net_sender import NetSender, send_event
@@ -24,7 +25,7 @@ WATCH_PREFIX = "w"
 class GameServer:
     def __init__(self) -> None:
         self.config = load_json()
-        self.addr: Addr = ("0.0.0.0", int(self.config["port"]))
+        self.addr: Addr = (INADDR_ANY, int(self.config["port"]))
         self.game = Game(int(self.config["len"]), guess_delay=float(self.config["guess_delay"]),
                          time_limit=float(self.config["time_limit"]))
         self.game.board = Leaderboard(load_stats())
@@ -84,10 +85,7 @@ class GameServer:
     def kick_all(self) -> bool:
         with self.lock:
             digests = list(self.game.user)
-        kicked_count = 0
-        for digest in digests:
-            if self.kick(digest):
-                kicked_count = kicked_count + 1
+        kicked_count = sum(map(self.kick, digests))
         terminal_log.info("server", f"kicked {kicked_count} players")
         return kicked_count > 0
 
@@ -279,7 +277,7 @@ class GameServer:
             finally:
                 self.detach(seat[0], addr, keep_seat=True, channel=conn)
 
-    def serve(self, show: Callable[["GameServer"], None]) -> None:
+    def serve(self, show: Callable[[GameServer], None]) -> None:
         with winsock(), MySocket() as srv:
             srv.bind(*self.addr)
             srv.listen()

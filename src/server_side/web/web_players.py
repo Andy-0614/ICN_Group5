@@ -16,7 +16,7 @@ SWEEP_SECONDS = 1
 
 # 網頁玩家停止輪詢 STALE_SECONDS 後標成斷線 再過 grace 秒沒回來才真的離開
 class WebPlayers:
-    def __init__(self, server: "GameServer", clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, server: GameServer, clock: Callable[[], float] = time.monotonic) -> None:
         self.server = server
         self.clock = clock
         self.views: dict[str, WebView] = {}

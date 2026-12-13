@@ -9,7 +9,7 @@ DEFAULTS = {
     "len": 4,
     "guess_delay": 3,
     "port": 2026,
-    "web_port": 5000,
+    "web_port": 8000,
     "server_web_port": 80,
     "reconnect_grace": 60,
     "time_limit": 600,
@@ -22,7 +22,7 @@ REPLACE_RETRIES, REPLACE_WAIT_SECONDS = 20, 0.05
 def read_file(file: Path) -> dict:
     if not file.exists():
         return {}
-    with open(file, "r", encoding="utf-8") as jsonfile:
+    with open(file, encoding="utf-8") as jsonfile:
         return json.load(jsonfile)
 
 

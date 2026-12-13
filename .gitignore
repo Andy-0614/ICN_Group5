@@ -5,3 +5,5 @@ tool/
 .claude/
 config.json
 stats.json
+CLAUDE.md
+.mcp.json

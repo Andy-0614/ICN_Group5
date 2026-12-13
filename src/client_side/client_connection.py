@@ -8,8 +8,12 @@ from interface.messages import render_kind
 from interface.protocol import decode
 from interface.types import Addr
 from mysocket import MySocket, winsock
+from mysocket.s00_constants import INADDR_ANY
 from mysocket.s11_resolve import resolve_ipv4
 from output.terminal_log import fmt_recv, fmt_send
+
+# client 綁定的 port 範圍 讓 log 看得到自己的 port
+CLIENT_PORTS = (50000, 60000)
 
 
 def parse_target(text: str) -> Addr:
@@ -45,7 +49,7 @@ class ClientConnection:
         self.on_log = on_log
         self.on_event = on_event
         self.on_closed = on_closed
-        self.me: Addr = ("0.0.0.0", 0)
+        self.me: Addr = (INADDR_ANY, 0)
         self.sock: MySocket | None = None
         self.closed = threading.Event()
         self.quitting = threading.Event()
@@ -55,12 +59,12 @@ class ClientConnection:
         self._winsock.__enter__()
         try:
             ip = resolve_ipv4(self.server[0])
-        except OSError:
+        except OSError as error:
             self._winsock.__exit__(None, None, None)
-            raise ConnectionError(f"cannot resolve {self.server[0]}")
+            raise ConnectionError(f"cannot resolve {self.server[0]}") from error
         while True:
             sock = MySocket()
-            me = ("0.0.0.0", random.randint(50000, 60000))
+            me = (INADDR_ANY, random.randint(*CLIENT_PORTS))
             try:
                 sock.bind(*me)
             except OSError:
@@ -68,10 +72,10 @@ class ClientConnection:
                 continue
             try:
                 sock.connect(ip, self.server[1])
-            except OSError:
+            except OSError as error:
                 sock.close()
                 self._winsock.__exit__(None, None, None)
-                raise ConnectionError(f"cannot connect to {self.server[0]}:{self.server[1]}")
+                raise ConnectionError(f"cannot connect to {self.server[0]}:{self.server[1]}") from error
             self.sock, self.me = sock, me
             break
         threading.Thread(target=self._receive, daemon=True).start()

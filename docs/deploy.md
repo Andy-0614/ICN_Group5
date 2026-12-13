@@ -3,7 +3,7 @@
 對外開放只需要網頁模式。網頁玩家在 server 裡直接進遊戲，所以只要把網頁 port 開出去，遊戲 port `2026` 不用對外。
 
 | 方法 | 需要帳號 | 網址固定 | 指令 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 同一個 Wi-Fi | 不用 | 區網 IP | `uv run src/server.py web local`（等於 `web`） |
 | Cloudflare 快速 tunnel | 不用 | 每次不同 | `uv run src/server.py web cloudflare` |
 | Cloudflare 具名 tunnel | Cloudflare 加自己的網域 | 固定 | `uv run src/server.py web cloudflare` |
@@ -19,7 +19,7 @@
 `.env` 欄位：
 
 | key | 用途 |
-|---|---|
+| --- | --- |
 | `server_token` | 監控頁網址的 token，知道的人就能看到答案，不要外流 |
 | `public_url` | 對外網址，例如 `https://1a2b.example.com`，QR code 會用它 |
 | `NGROK_AUTHTOKEN` | ngrok 用 |
@@ -28,19 +28,19 @@
 
 ## 同一個 Wi-Fi
 
-```
+```sh
 uv run src/server.py web local
 ```
 
 手機連不上時，用系統管理員開 cmd 執行一次：
 
-```
+```bat
 netsh advfirewall firewall add rule name=1A2B-web dir=in action=allow protocol=TCP localport=80
 ```
 
 ## Cloudflare 快速 tunnel（最簡單）
 
-```
+```sh
 uv run src/server.py web cloudflare
 ```
 
@@ -70,7 +70,7 @@ uv run src/server.py web cloudflare
 
 任選一種，裝完重開 cmd 讓 PATH 生效：
 
-```
+```bat
 winget install --id Cloudflare.cloudflared
 winget install --id Ngrok.Ngrok
 ```

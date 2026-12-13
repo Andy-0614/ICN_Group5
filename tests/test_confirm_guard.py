@@ -12,9 +12,9 @@ class Clock:
 def test_second_tap_in_time_confirms():
     guard = ConfirmGuard(Clock())
     assert not guard.confirm("x")
-    assert guard.is_armed("x")
+    assert "x" in guard.armed_keys()
     assert guard.confirm("x")
-    assert not guard.is_armed("x")
+    assert "x" not in guard.armed_keys()
 
 
 def test_tap_after_timeout_only_arms_again():
@@ -22,7 +22,7 @@ def test_tap_after_timeout_only_arms_again():
     guard = ConfirmGuard(clock)
     guard.confirm("x")
     clock.now = CONFIRM_SECONDS + 0.1
-    assert not guard.is_armed("x")
+    assert "x" not in guard.armed_keys()
     assert not guard.confirm("x")
     assert guard.confirm("x")
 

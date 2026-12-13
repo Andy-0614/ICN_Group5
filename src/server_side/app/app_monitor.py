@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from server_side.game_server import GameServer
 
 
-def run(server: "GameServer", lang: str = ZH) -> None:
+def run(server: GameServer, lang: str = ZH) -> None:
     shown: dict = {}
 
     def redraw() -> None:

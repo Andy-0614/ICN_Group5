@@ -29,3 +29,9 @@ client 用 cli 傳送四位數字
 
 Python uv 3.14
 use uv add
+
+## Test
+
+```sh
+uv run pytest
+```

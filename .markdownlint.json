@@ -3,5 +3,9 @@
 		"code_blocks": false
 	},
 	"MD013": false,
-	"MD024": false
+	"MD024": false,
+	"MD033": {
+		"allowed_elements": ["p", "img", "details", "summary"]
+	},
+	"MD041": false
 }

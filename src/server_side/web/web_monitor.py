@@ -37,7 +37,7 @@ def open_monitor(monitor_url: str, token: str) -> None:
     webbrowser.open(AUTO_LOGIN_FILE.as_uri())
 
 
-def run(server: "GameServer", tunnel: str = LOCAL) -> None:
+def run(server: GameServer, tunnel: str = LOCAL) -> None:
     tunnel = "" if tunnel == LOCAL else tunnel
     port = int(server.config["server_web_port"])
     token = load_token()

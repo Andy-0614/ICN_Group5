@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class LocalPlayer:
-    def __init__(self, server: "GameServer", addr: Addr) -> None:
+    def __init__(self, server: GameServer, addr: Addr) -> None:
         self.server = server
         self.addr = addr
         self.default_target = server.target

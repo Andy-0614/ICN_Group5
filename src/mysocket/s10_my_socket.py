@@ -51,7 +51,7 @@ class MySocket:
         socket_listen(self._require_open(), backlog)
 
     # client 也包成 MySocket 因為收送用法要一樣
-    def accept(self) -> tuple["MySocket", tuple[str, int]]:
+    def accept(self) -> tuple[MySocket, tuple[str, int]]:
         client, addr = socket_accept(self._require_open())
         return MySocket(client), addr
 
