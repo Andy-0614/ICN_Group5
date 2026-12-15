@@ -51,17 +51,6 @@ class Delay:
         return parts | {TOTAL_KEY: round(sum(parts.values()), DIGITS)}
 
     # show: variable names switched on in ICN_config.json, None means all / ICN_config.json 開啟的變數，None 代表全部
-    # 滑鼠移上去浮出的第一行：每一項的算式 沒開的變數不寫
-    def formula(self, show: set[str] | None = None) -> str:
-        parts = self.rounded()
-        terms = [f"{name} {parts[KEYS[name]]:.{DIGITS}f}" for name in PARTS if show is None or KEYS[name] in show]
-        total = show is None or TOTAL_KEY in show
-        if not terms and not total:
-            return ""
-        text = " + ".join(terms)
-        if total:
-            text = f"{TOTAL_KEY} = {text} = {parts[TOTAL_KEY]:.{DIGITS}f}" if terms else f"{TOTAL_KEY} = {parts[TOTAL_KEY]:.{DIGITS}f}"
-        return f"{text} ms"
 
 
 # Exponential smoothing so the numbers on the monitor do not jump around.
@@ -157,7 +146,7 @@ class DelayBoard:
             window.popleft()
         return sum(bits for _, bits in window) / THROUGHPUT_WINDOW
 
-    # 平常只顯示 dtotal 一個數字 算式與其他變數都放在 tip 滑鼠移上去才顯示
+    # 每個開啟的變數一項：text 是畫在面板上的數字 tip 是滑鼠移上去浮出的「變數名稱 = 值」
     def view(self, digest: str, show: set[str] | None = None) -> dict | None:
         with self.lock:
             delay = self.delays.get(digest)
@@ -165,10 +154,7 @@ class DelayBoard:
                 return None
             values = delay.rounded() | self._extra(digest)
             kept = {key: value for key, value in values.items() if show is None or key in show}
-            tip = "\n".join(line for line in (delay.formula(show), self._extra_text(digest, show)) if line)
-            items = [{"key": TOTAL_KEY, "text": f"{values[TOTAL_KEY]:.{DIGITS}f} ms", "tip": tip}] \
-                if show is None or TOTAL_KEY in show else []
-            return kept | {"text": items[0]["text"] if items else "", "tip": tip, "items": items}
+            return kept | {"items": [item for item in self._items(values) if show is None or item["key"] in show]}
 
     def _extra(self, digest: str) -> dict:
         bps = self._throughput(digest)
@@ -183,22 +169,26 @@ class DelayBoard:
             "ch3_p90_timeout": round(estimated + DEV_FACTOR * dev, DIGITS),
         }
 
-    # tip 的第二行：流量強度、遺失率、吞吐量與 RTT 三個數字 三個 RTT 都開著時寫成算式
-    def _extra_text(self, digest: str, show: set[str] | None = None) -> str:
-        data = self._extra(digest)
-        on = lambda key: show is None or key in show  # noqa: E731
-        pieces = []
-        if on("ch1_p60_intensity"):
-            pieces.append(f"La/R {data['ch1_p60_intensity']:.6f}")
-        if on("ch1_p67_loss"):
-            pieces.append(f"loss {data['ch1_p67_loss']:.1f}%")
-        if on("ch1_p70_throughput"):
-            pieces.append(f"throughput {rate_text(data['ch1_p70_throughput'])}")
-        estimated, dev, timeout = (data[key] for key in RTT_KEYS)
-        if all(on(key) for key in RTT_KEYS):
-            pieces.append(f"EstimatedRTT {estimated:.2f} + {DEV_FACTOR} * DevRTT {dev:.2f} = TimeoutInterval {timeout:.2f} ms")
-        else:
-            for key, label, value in zip(RTT_KEYS, ("EstimatedRTT", "DevRTT", "TimeoutInterval"), (estimated, dev, timeout)):
-                if on(key):
-                    pieces.append(f"{label} {value:.2f} ms")
-        return "  ".join(pieces)
+    # gap 代表這一項後面多空一點 把第 1 章延遲、流量、第 3 章 RTT 分成三群 strong 是總結 dtotal
+    @staticmethod
+    def _items(v: dict) -> list[dict]:
+        ms, rtt = (lambda key: f"{v[key]:.{DIGITS}f}"), (lambda key: f"{v[key]:.2f}")
+        total = f"{TOTAL_KEY} = dproc + dqueue + dtrans + dprop = " + " + ".join(ms(KEYS[name]) for name in PARTS)
+        timeout = ("ch3_p90_timeout = EstimatedRTT + 4 * DevRTT = "
+                   f"{rtt('ch3_p90_estimated_rtt')} + 4 * {rtt('ch3_p90_dev_rtt')}")
+        rows = (
+            ("ch1_p55_dproc", ms("ch1_p55_dproc"), f"ch1_p55_dproc = {ms('ch1_p55_dproc')} ms"),
+            ("ch1_p55_dqueue", ms("ch1_p55_dqueue"), f"ch1_p55_dqueue = {ms('ch1_p55_dqueue')} ms"),
+            ("ch1_p56_dtrans", ms("ch1_p56_dtrans"), f"ch1_p56_dtrans = L / R = {ms('ch1_p56_dtrans')} ms"),
+            ("ch1_p56_dprop", ms("ch1_p56_dprop"), f"ch1_p56_dprop = RTT / 2 = {ms('ch1_p56_dprop')} ms"),
+            (TOTAL_KEY, ms(TOTAL_KEY), f"{total} = {ms(TOTAL_KEY)} ms"),
+            ("ch1_p60_intensity", f"{v['ch1_p60_intensity']:.6f}", f"ch1_p60_intensity = La / R = {v['ch1_p60_intensity']:.6f}"),
+            ("ch1_p67_loss", f"{v['ch1_p67_loss']:.1f}%", f"ch1_p67_loss = {v['ch1_p67_loss']:.1f} %"),
+            ("ch1_p70_throughput", rate_text(v["ch1_p70_throughput"]), f"ch1_p70_throughput = {rate_text(v['ch1_p70_throughput'])}"),
+            ("ch3_p90_estimated_rtt", rtt("ch3_p90_estimated_rtt"), f"ch3_p90_estimated_rtt = EstimatedRTT = {rtt('ch3_p90_estimated_rtt')} ms"),
+            ("ch3_p90_dev_rtt", rtt("ch3_p90_dev_rtt"), f"ch3_p90_dev_rtt = DevRTT = {rtt('ch3_p90_dev_rtt')} ms"),
+            ("ch3_p90_timeout", rtt("ch3_p90_timeout"), f"{timeout} = {rtt('ch3_p90_timeout')} ms"),
+        )
+        gaps = {TOTAL_KEY, "ch1_p70_throughput"}
+        return [{"key": key, "text": text, "tip": tip, "strong": key == TOTAL_KEY, "gap": key in gaps}
+                for key, text, tip in rows]

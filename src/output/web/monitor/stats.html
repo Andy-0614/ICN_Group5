@@ -68,8 +68,7 @@
     currentMode = net.mode;
     const nextMode = net.mode === "TCP" ? "UDP" : "TCP";
     document.getElementById("stat-mode").textContent = isArmed("mode") ? t("net_mode_confirm", { mode: nextMode }) : net.mode;
-    document.getElementById("stat-mode-box").title = "mode=" + net.mode + "  linkRateMbps=" + net.linkRateMbps +
-      "  pingSeconds=" + net.pingSeconds + "  port=" + net.port;
+    document.getElementById("stat-mode-box").title = "ch3_p2_udp = " + (net.mode === "UDP") + " (" + net.mode + ")";
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";

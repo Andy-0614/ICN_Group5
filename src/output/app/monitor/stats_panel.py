@@ -35,11 +35,14 @@ def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = ZH,
         (ui("answer_label", lang), answer, "toggle_answer"),
         (ui("net_mode", lang), *mode_value(data, armed, lang)),
     ]
+    mode = data["net"]["mode"]
+    paint.tips["ch3_p2_udp"] = f"ch3_p2_udp = {str(mode == UDP).lower()} ({mode})"
     for index, (label, value, action) in enumerate(cards):
         x = LEFT + index * (CARD_W + GAP)
         tag = paint.new_tag()
         paint.rect(x, TOP, CARD_W, CARD_H, theme.PANEL, tag)
-        paint.text(x + 12, TOP + 22, label, 12, theme.MUTED, anchor="w", tag=tag, max_width=CARD_W - 20)
-        paint.text(x + 12, TOP + 54, value, 20, theme.TEXT, anchor="w", bold=True, tag=tag, max_width=CARD_W - 20)
+        text_tag = f"{tag} tip_ch3_p2_udp" if index == len(cards) - 1 else tag
+        paint.text(x + 12, TOP + 22, label, 12, theme.MUTED, anchor="w", tag=text_tag, max_width=CARD_W - 20)
+        paint.text(x + 12, TOP + 54, value, 20, theme.TEXT, anchor="w", bold=True, tag=text_tag, max_width=CARD_W - 20)
         if action:
             paint.bind(tag, action)

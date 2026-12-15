@@ -8,6 +8,7 @@
   .players tr.has-delay td { border-bottom: none; padding-bottom: 0; }
   .players td.delay { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); padding: 0 0 8px; text-align: center; }
   .players td.delay span { cursor: help; }
+  .players td.delay span.strong { color: var(--text); font-weight: 700; }
   .kick { font: 700 13px var(--font); padding: 4px 12px; border: none; border-radius: 6px; background: var(--panel); color: var(--error); cursor: pointer; }
   .kick.armed { background: var(--error); color: #ffffff; }
 </style>
@@ -32,14 +33,15 @@
     return button;
   }
 
-  // 平常只顯示 dtotal 滑鼠移上去由 title 顯示算式與其他變數
+  // 每個開啟的變數一小段數字 滑鼠移上去由 title 顯示「變數名稱 = 值」
   function delayLine(delay) {
     const div = document.createElement("div");
     for (const item of delay.items) {
-      if (div.childNodes.length) div.append("  ");
       const span = document.createElement("span");
       span.title = item.tip;
       span.textContent = item.text;
+      if (item.strong) span.className = "strong";
+      span.style.marginRight = (item.gap ? 18 : 9) + "px";
       div.appendChild(span);
     }
     return div;

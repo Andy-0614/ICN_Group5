@@ -120,7 +120,7 @@ Server 與 cli、app client 的連線可以用 **TCP** 或 **UDP**（網頁玩�
 
 - `ICN_config.json`：網路設定，沒有這個檔案時用預設值。JSON 不能寫註解，欄位說明如下；其他網路數字是程式裡的常數：`LINK_RATE_MBPS`（鏈路速率 R，100 Mbps，`src/game/net_delay.py`）、`PING_SECONDS`（2 秒）與 `UDP_IDLE_SECONDS`（10 秒，都在 `src/interface/protocol.py`）。
   - `ch3_p2_udp`：`false` 是 TCP，`true` 是 UDP（第 3 章 p2）。
-  - 其他每個 `ch{n}_p{m}_名稱` 變數各一個 `true` / `false`，決定這個數字要不要出現在監控頁。玩家列平常只顯示一個總結（`ch1_p56_dtotal`，單位 ms），滑鼠移上去才會浮出算式與其他開啟的數字（`dproc + dqueue + dtrans + dprop`、流量強度、遺失率、吞吐量、`TimeoutInterval`）。
+  - 其他每個 `ch{n}_p{m}_名稱` 變數各一個 `true` / `false`，決定這個數字要不要出現在監控頁。每位玩家的下一行，會把開啟的變數畫成一排小數字（`ch1_p56_dtotal` 較深較粗），滑鼠移到數字上才浮出「變數名稱 = 值」，例如 `ch1_p67_loss = 0.0 %`。「傳輸協定」卡片的浮動字是 `ch3_p2_udp = false (TCP)`。
 
 - `config.json`：遊戲設定與執行狀態，沒有這個檔案時會用預設值，執行後會自動建立。可以調整 `len`（答案位數）、`guess_delay`（猜測冷卻秒數）、`port`（遊戲 port）、`web_port`、`server_web_port`、`reconnect_grace`（斷線保留位置的秒數，0 代表不保留）、`time_limit`（每局時間限制的秒數，0 代表不限時）、`lang`（app 與終端機的介面語言，`zh` 或 `en`）。
 - `stats.json`：累積排行的紀錄，第一次有人完成一場時自動建立，已加進 `.gitignore`。

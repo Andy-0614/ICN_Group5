@@ -32,17 +32,17 @@ def draw_players(paint: Painter, data: dict, armed: frozenset[str], lang: str = 
         paint.line(LEFT, y + ROW_H / 2, RIGHT, theme.LINE)
 
 
-DELAY_SIZE = 11
+DELAY_SIZE, ITEM_GAP, GROUP_GAP = 11, 9, 18
 
 
-# 只畫 dtotal 一個數字 帶 tip_<變數名稱> tag 滑鼠移上去浮出算式與其他變數
+# 每個開啟的變數畫成一小段數字（dtotal 較深較粗） 帶 tip_<變數名稱> tag 滑鼠移上去浮出「變數名稱 = 值」
 def draw_delay(paint: Painter, delay: dict | None, y: float, lang: str) -> None:
-    left = LEFT + 8
+    x = LEFT + 8
     if delay is None:
-        paint.text(left, y + 8, ui("delay_none", lang), DELAY_SIZE, theme.MUTED, anchor="w")
+        paint.text(x, y + 8, ui("delay_none", lang), DELAY_SIZE, theme.MUTED, anchor="w")
         return
-    x = left
     for item in delay["items"]:
         paint.tips[item["key"]] = item["tip"]
-        paint.text(x, y + 8, item["text"], DELAY_SIZE, theme.MUTED, anchor="w", tag=f"tip_{item['key']}")
-        x += paint.text_width(item["text"], DELAY_SIZE) + 14
+        paint.text(x, y + 8, item["text"], DELAY_SIZE, theme.TEXT if item["strong"] else theme.MUTED, anchor="w",
+                   bold=item["strong"], tag=f"tip_{item['key']}")
+        x += paint.text_width(item["text"], DELAY_SIZE) + (GROUP_GAP if item["gap"] else ITEM_GAP)
