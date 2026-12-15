@@ -54,11 +54,10 @@ class Delay:
     # 每一項帶著變數名稱 key 讓畫面能在滑鼠移上去時顯示 sep 是這一項前面的符號
     def items(self, show: set[str] | None = None) -> list[dict]:
         parts = self.rounded()
-        items = [{"key": KEYS[name], "sep": "+", "text": f"{name} {parts[KEYS[name]]:.{DIGITS}f}"}
+        items = [{"key": KEYS[name], "sep": "+", "text": f"{parts[KEYS[name]]:.{DIGITS}f}"}
                  for name in PARTS if show is None or KEYS[name] in show]
         if show is None or TOTAL_KEY in show:
-            items.append({"key": TOTAL_KEY, "sep": "=", "text": f"{parts[TOTAL_KEY]:.{DIGITS}f}"} if items
-                         else {"key": TOTAL_KEY, "sep": "", "text": f"dtotal {parts[TOTAL_KEY]:.{DIGITS}f}"})
+            items.append({"key": TOTAL_KEY, "sep": "=" if items else "", "text": f"{parts[TOTAL_KEY]:.{DIGITS}f}"})
         if items:
             items[0]["sep"] = ""
         return items
@@ -73,6 +72,7 @@ def smooth(old: float | None, sample: float) -> float:
     return sample if old is None else old + SMOOTHING * (sample - old)
 
 
+# 平常只顯示數字 變數名稱與意義在滑鼠移上去時才顯示（每項的 key）
 # 把一行的項目接成文字 sep 前後各一個空格 沒有 sep 的項目之間隔兩個空格 有內容才加單位
 def line_text(items: list[dict], unit: str) -> str:
     text = ""
@@ -200,12 +200,12 @@ class DelayBoard:
     def _extra_items(self, digest: str, show: set[str] | None = None) -> list[dict]:
         data = self._extra(digest)
         pieces = (
-            ("ch1_p60_intensity", f"La/R {data['ch1_p60_intensity']:.6f}"),
-            ("ch1_p67_loss", f"loss {data['ch1_p67_loss']:.1f}%"),
+            ("ch1_p60_intensity", f"{data['ch1_p60_intensity']:.6f}"),
+            ("ch1_p67_loss", f"{data['ch1_p67_loss']:.1f}%"),
             ("ch1_p70_throughput", rate_text(data["ch1_p70_throughput"])),
-            ("ch3_p90_estimated_rtt", f"EstimatedRTT {data['ch3_p90_estimated_rtt']:.2f}"),
-            ("ch3_p90_dev_rtt", f"{DEV_FACTOR}DevRTT {data['ch3_p90_dev_rtt']:.2f}"),
-            ("ch3_p90_timeout", f"Timeout {data['ch3_p90_timeout']:.2f}"),
+            ("ch3_p90_estimated_rtt", f"{data['ch3_p90_estimated_rtt']:.2f}"),
+            ("ch3_p90_dev_rtt", f"{DEV_FACTOR}\u00d7{data['ch3_p90_dev_rtt']:.2f}"),
+            ("ch3_p90_timeout", f"{data['ch3_p90_timeout']:.2f}"),
         )
         items = [{"key": key, "sep": "", "text": text} for key, text in pieces if show is None or key in show]
         # 三個 RTT 項目都開著時寫成 Estimated + 4Dev = Timeout 的算式

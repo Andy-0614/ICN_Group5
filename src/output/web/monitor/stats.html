@@ -7,7 +7,6 @@
   .stat.answer, .stat.mode { cursor: pointer; transition: transform 120ms ease-out; }
   .stat.answer:active, .stat.mode:active { transform: translateY(1px) scale(0.97); transition-duration: 70ms; }
   @media (prefers-reduced-motion: reduce) { .stat.answer, .stat.answer:active, .stat.mode, .stat.mode:active { transition: none; transform: none; } }
-  .netinfo { color: var(--muted); font-size: 12px; margin: -10px 0 18px; font-family: ui-monospace, Consolas, monospace; }
   .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: -10px 0 18px; }
   .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
   .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
@@ -24,7 +23,6 @@
   <div class="stat answer" id="stat-answer-box" data-i18n-title="answer_toggle"><div class="label" data-i18n="answer_label"></div><div class="value" id="stat-answer"></div></div>
   <div class="stat mode" id="stat-mode-box"><div class="label" data-i18n="net_mode"></div><div class="value" id="stat-mode"></div></div>
 </section>
-<div class="netinfo" id="net-info"></div>
 <div class="actions">
   <label class="limit"><span data-i18n="next_limit"></span>
     <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> <span data-i18n="minutes_note"></span>
@@ -70,8 +68,8 @@
     currentMode = net.mode;
     const nextMode = net.mode === "TCP" ? "UDP" : "TCP";
     document.getElementById("stat-mode").textContent = isArmed("mode") ? t("net_mode_confirm", { mode: nextMode }) : net.mode;
-    document.getElementById("net-info").textContent = "mode=" + net.mode +
-      "  linkRateMbps=" + net.linkRateMbps + "  pingSeconds=" + net.pingSeconds + "  port=" + net.port;
+    document.getElementById("stat-mode-box").title = "mode=" + net.mode + "  linkRateMbps=" + net.linkRateMbps +
+      "  pingSeconds=" + net.pingSeconds + "  port=" + net.port;
     document.getElementById("stat-connected").textContent = data.connected;
     document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
     document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";

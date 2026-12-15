@@ -6,7 +6,6 @@ from interface.ui_text import ui
 from output.app.painter import Painter
 
 LEFT, TOP, CARD_W, CARD_H, GAP = 28, 76, 98, 80, 9
-INFO_Y = 604
 
 
 def status_text(data: dict, lang: str = ZH) -> str:
@@ -24,12 +23,6 @@ def mode_value(data: dict, armed: frozenset[str], lang: str) -> tuple[str, str]:
     target = other_mode(data["net"]["mode"])
     action = f"mode:{target}"
     return (ui("net_mode_confirm", lang, mode=target) if action in armed else data["net"]["mode"]), action
-
-
-# 網路設定一行 照 ICN_config.json 的欄位名稱顯示
-def info_line(net: dict) -> str:
-    return (f"mode={net['mode']}  "
-            f"linkRateMbps={net['linkRateMbps']:g}  pingSeconds={net['pingSeconds']:g}  port={net['port']}")
 
 
 def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = ZH,
@@ -50,4 +43,3 @@ def draw_stats(paint: Painter, data: dict, show_answer: bool, lang: str = ZH,
         paint.text(x + 12, TOP + 54, value, 20, theme.TEXT, anchor="w", bold=True, tag=tag, max_width=CARD_W - 20)
         if action:
             paint.bind(tag, action)
-    paint.text(LEFT, INFO_Y, info_line(data["net"]), 11, theme.MUTED, anchor="w")

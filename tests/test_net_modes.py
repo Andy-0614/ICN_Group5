@@ -61,7 +61,7 @@ def test_delay_text_adds_up():
     parts = delay.rounded()
     assert parts["ch1_p56_dtotal"] == round(parts["ch1_p55_dproc"] + parts["ch1_p55_dqueue"]
                                           + parts["ch1_p56_dtrans"] + parts["ch1_p56_dprop"], 3)
-    assert delay.text() == "dproc 0.012 + dqueue 0.004 + dtrans 0.008 + dprop 0.120 = 0.144 ms"
+    assert delay.text() == "0.012 + 0.004 + 0.008 + 0.120 = 0.144 ms"
 
 
 def test_transmission_delay_is_bits_over_rate():
@@ -183,8 +183,8 @@ def test_display_switches_hide_variables():
     show = {"ch1_p55_dproc", "ch1_p56_dtotal", "ch1_p67_loss"}
     view = board.view("a", show)
     assert set(view) == show | {"text", "extra", "line1", "line2"}
-    assert view["text"].startswith("dproc ") and "dqueue" not in view["text"] and "= " in view["text"]
-    assert view["extra"] == "loss 0.0%"
+    assert view["text"].startswith("1.000 = ")
+    assert view["extra"] == "0.0%"
     assert board.view("a", set())["text"] == "" and board.view("a", set())["extra"] == ""
 
 
@@ -212,4 +212,4 @@ def test_course_numbers_from_the_slides():
     assert view["ch1_p70_throughput"] == 20000 and view["ch1_p60_intensity"] == pytest.approx(0.02)
     board.ping_sent("a")
     assert board.view("a")["ch1_p67_loss"] == pytest.approx(33.3)
-    assert "Timeout" in view["extra"] and "La/R" in view["extra"]
+    assert view["extra"].endswith("= 30.00 ms") and "4\u00d75.00" in view["extra"]
