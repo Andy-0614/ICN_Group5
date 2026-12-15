@@ -30,6 +30,12 @@ DIGITS = 3
 PARTS = ("dproc", "dqueue", "dtrans", "dprop")
 KEYS = {"dproc": "ch1_p55_dproc", "dqueue": "ch1_p55_dqueue", "dtrans": "ch1_p56_dtrans", "dprop": "ch1_p56_dprop"}
 TOTAL_KEY = "ch1_p56_dtotal"
+# (畫在面板上的數字, 它的浮動說明包含哪些變數) / (shown on the panel, variables listed in its hover text)
+CHIPS = (
+    (TOTAL_KEY, (TOTAL_KEY, "ch1_p55_dproc", "ch1_p55_dqueue", "ch1_p56_dtrans", "ch1_p56_dprop",
+                 "ch3_p90_estimated_rtt", "ch3_p90_dev_rtt", "ch3_p90_timeout")),
+    ("ch1_p67_loss", ("ch1_p67_loss", "ch1_p60_intensity", "ch1_p70_throughput")),
+)
 RTT_KEYS = ("ch3_p90_estimated_rtt", "ch3_p90_dev_rtt", "ch3_p90_timeout")
 # EstimatedRTT = (1 - ALPHA) * EstimatedRTT + ALPHA * SampleRTT / DevRTT 的 BETA / ch3 p89-90
 ALPHA, BETA, DEV_FACTOR = 0.125, 0.25, 4
@@ -154,7 +160,19 @@ class DelayBoard:
                 return None
             values = delay.rounded() | self._extra(digest)
             kept = {key: value for key, value in values.items() if show is None or key in show}
-            return kept | {"items": [item for item in self._items(values) if show is None or item["key"] in show]}
+            return kept | {"items": self._chips(self._items(values), show)}
+
+    # 面板上只畫對使用者有意義的兩個數字 延遲與掉封包 其餘都放在這三個的浮動說明裡 一個數字一行「變數名稱 = 值」
+    @staticmethod
+    def _chips(rows: list[dict], show: set[str] | None) -> list[dict]:
+        by_key = {row["key"]: row for row in rows}
+        on = lambda key: show is None or key in show  # noqa: E731
+        chips = []
+        for head, group in CHIPS:
+            if on(head):
+                tip = "\n".join(by_key[key]["tip"] for key in group if on(key))
+                chips.append({"key": head, "text": by_key[head]["text"], "tip": tip, "strong": head == TOTAL_KEY, "gap": True})
+        return chips
 
     def _extra(self, digest: str) -> dict:
         bps = self._throughput(digest)
@@ -173,16 +191,17 @@ class DelayBoard:
     @staticmethod
     def _items(v: dict) -> list[dict]:
         ms, rtt = (lambda key: f"{v[key]:.{DIGITS}f}"), (lambda key: f"{v[key]:.2f}")
+        short = lambda key: f"{v[key]:.2f}"  # noqa: E731  畫在面板上的數字不用那麼精確 完整數字在 tip
         total = f"{TOTAL_KEY} = dproc + dqueue + dtrans + dprop = " + " + ".join(ms(KEYS[name]) for name in PARTS)
         timeout = ("ch3_p90_timeout = EstimatedRTT + 4 * DevRTT = "
                    f"{rtt('ch3_p90_estimated_rtt')} + 4 * {rtt('ch3_p90_dev_rtt')}")
         rows = (
-            ("ch1_p55_dproc", ms("ch1_p55_dproc"), f"ch1_p55_dproc = {ms('ch1_p55_dproc')} ms"),
-            ("ch1_p55_dqueue", ms("ch1_p55_dqueue"), f"ch1_p55_dqueue = {ms('ch1_p55_dqueue')} ms"),
-            ("ch1_p56_dtrans", ms("ch1_p56_dtrans"), f"ch1_p56_dtrans = L / R = {ms('ch1_p56_dtrans')} ms"),
-            ("ch1_p56_dprop", ms("ch1_p56_dprop"), f"ch1_p56_dprop = RTT / 2 = {ms('ch1_p56_dprop')} ms"),
-            (TOTAL_KEY, ms(TOTAL_KEY), f"{total} = {ms(TOTAL_KEY)} ms"),
-            ("ch1_p60_intensity", f"{v['ch1_p60_intensity']:.6f}", f"ch1_p60_intensity = La / R = {v['ch1_p60_intensity']:.6f}"),
+            ("ch1_p55_dproc", short("ch1_p55_dproc"), f"ch1_p55_dproc = {ms('ch1_p55_dproc')} ms"),
+            ("ch1_p55_dqueue", short("ch1_p55_dqueue"), f"ch1_p55_dqueue = {ms('ch1_p55_dqueue')} ms"),
+            ("ch1_p56_dtrans", short("ch1_p56_dtrans"), f"ch1_p56_dtrans = L / R = {ms('ch1_p56_dtrans')} ms"),
+            ("ch1_p56_dprop", short("ch1_p56_dprop"), f"ch1_p56_dprop = RTT / 2 = {ms('ch1_p56_dprop')} ms"),
+            (TOTAL_KEY, f"{short(TOTAL_KEY)} ms", f"{total} = {ms(TOTAL_KEY)} ms"),
+            ("ch1_p60_intensity", f"{v['ch1_p60_intensity']:.3f}", f"ch1_p60_intensity = La / R = {v['ch1_p60_intensity']:.6f}"),
             ("ch1_p67_loss", f"{v['ch1_p67_loss']:.1f}%", f"ch1_p67_loss = {v['ch1_p67_loss']:.1f} %"),
             ("ch1_p70_throughput", rate_text(v["ch1_p70_throughput"]), f"ch1_p70_throughput = {rate_text(v['ch1_p70_throughput'])}"),
             ("ch3_p90_estimated_rtt", rtt("ch3_p90_estimated_rtt"), f"ch3_p90_estimated_rtt = EstimatedRTT = {rtt('ch3_p90_estimated_rtt')} ms"),

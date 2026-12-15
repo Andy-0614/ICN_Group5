@@ -5,10 +5,10 @@
   .players th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   .players td { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .players .empty { color: var(--muted); text-align: center; padding: 24px 0; }
-  .players tr.has-delay td { border-bottom: none; padding-bottom: 0; }
-  .players td.delay { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); padding: 0 0 8px; text-align: center; }
-  .players td.delay span { cursor: help; }
-  .players td.delay span.strong { color: var(--text); font-weight: 700; }
+  .players td { vertical-align: middle; }
+  .players .delay { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  .players .delay span { cursor: help; }
+  .players .delay span.strong { color: var(--text); font-weight: 700; }
   .kick { font: 700 13px var(--font); padding: 4px 12px; border: none; border-radius: 6px; background: var(--panel); color: var(--error); cursor: pointer; }
   .kick.armed { background: var(--error); color: #ffffff; }
 </style>
@@ -47,25 +47,23 @@
     return div;
   }
 
-  function playerRows(player, index) {
+  function playerRow(player, index) {
     const row = document.createElement("tr");
-    row.className = "has-delay";
     const number = player.number ? t("number_short", { number: player.number }) : "—";
     for (const value of [index + 1, player.name || "—", number, PLAYER_STATUS[lang][player.status]]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
     }
+    // 延遲與掉封包放在狀態那一格 狀態文字的下面
+    const delay = document.createElement("div");
+    delay.className = "delay";
+    delay.dataset.id = player.id;
+    row.children[3].appendChild(delay);
     const cell = document.createElement("td");
     cell.appendChild(kickButton(player));
     row.appendChild(cell);
-    const delayRow = document.createElement("tr");
-    const delayCell = document.createElement("td");
-    delayCell.className = "delay";
-    delayCell.colSpan = 5;
-    delayCell.dataset.id = player.id;
-    delayRow.appendChild(delayCell);
-    return [row, delayRow];
+    return row;
   }
 
   // 資料沒變就不重畫 避免輪詢把按鈕換掉而吃掉點擊
@@ -75,7 +73,7 @@
     const key = lang + JSON.stringify(rows) + Object.keys(armedUntil).filter(isArmed).join();
     if (key !== shownPlayers) {
       shownPlayers = key;
-      document.getElementById("player-rows").replaceChildren(...data.players.flatMap(playerRows));
+      document.getElementById("player-rows").replaceChildren(...data.players.map(playerRow));
       document.getElementById("players-empty").style.display = data.players.length ? "none" : "block";
     }
     for (const player of data.players) {

@@ -1,9 +1,8 @@
 <style>
-  .stats { display: grid; grid-template-columns: minmax(140px, 1.5fr) repeat(4, minmax(88px, 1fr)); gap: 12px; margin-bottom: 22px; }
-  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin-bottom: 22px; }
   .stat { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
   .stat .label { color: var(--muted); font-size: 12px; }
-  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
   .stat.answer, .stat.mode { cursor: pointer; transition: transform 120ms ease-out; }
   .stat.answer:active, .stat.mode:active { transform: translateY(1px) scale(0.97); transition-duration: 70ms; }
   @media (prefers-reduced-motion: reduce) { .stat.answer, .stat.answer:active, .stat.mode, .stat.mode:active { transition: none; transform: none; } }

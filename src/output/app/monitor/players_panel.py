@@ -5,10 +5,11 @@ from output.app.monitor.controls import danger_button
 from output.app.monitor.rank_panel import CELL_PAD, LEFT, RIGHT, TOP, column_width, column_x
 from output.app.painter import Painter
 
+STATUS_COLUMN = 3
 HEADERS = ("players_order", "col_name", "players_number", "status", "")
 COLUMNS = len(HEADERS)
 KICK_W, KICK_H = 92, 28
-ROW_H = 58
+ROW_H = 50
 
 
 def draw_players(paint: Painter, data: dict, armed: frozenset[str], lang: str = ZH) -> None:
@@ -23,26 +24,26 @@ def draw_players(paint: Painter, data: dict, armed: frozenset[str], lang: str = 
         number = ui("number_short", lang, number=player["number"]) if player["number"] else "—"
         values = (row + 1, player["name"] or "—", number, PLAYER_STATUS[lang][player["status"]])
         for index, value in enumerate(values):
-            paint.text(column_x(index, COLUMNS), y - 12, str(value), 16, theme.TEXT,
+            paint.text(column_x(index, COLUMNS), y - (9 if index == STATUS_COLUMN and player.get("delay") else 0), str(value), 16, theme.TEXT,
                        max_width=column_width(COLUMNS) - CELL_PAD)
         action = f"kick:{player['id']}"
         kick_box = (column_x(len(values), COLUMNS) - KICK_W / 2, y - KICK_H / 2, KICK_W, KICK_H)
         danger_button(paint, kick_box, ("kick", "kick_confirm"), action in armed, action, lang, size=13, radius=6)
-        draw_delay(paint, player.get("delay"), y, lang)
+        draw_delay(paint, player.get("delay"), column_x(STATUS_COLUMN, COLUMNS), y + 11)
         paint.line(LEFT, y + ROW_H / 2, RIGHT, theme.LINE)
 
 
-DELAY_SIZE, ITEM_GAP, GROUP_GAP = 11, 9, 18
+DELAY_SIZE, ITEM_GAP = 11, 10
 
 
-# 每個開啟的變數畫成一小段數字（dtotal 較深較粗） 帶 tip_<變數名稱> tag 滑鼠移上去浮出「變數名稱 = 值」
-def draw_delay(paint: Painter, delay: dict | None, y: float, lang: str) -> None:
-    x = LEFT + 8
-    if delay is None:
-        paint.text(x, y + 8, ui("delay_none", lang), DELAY_SIZE, theme.MUTED, anchor="w")
+# 延遲與掉封包畫在狀態文字下面 置中 帶 tip_<變數名稱> tag 滑鼠移上去浮出「變數名稱 = 值」與其他數字
+def draw_delay(paint: Painter, delay: dict | None, center_x: float, y: float) -> None:
+    if not delay or not delay["items"]:
         return
-    for item in delay["items"]:
+    widths = [paint.text_width(item["text"], DELAY_SIZE) for item in delay["items"]]
+    x = center_x - (sum(widths) + ITEM_GAP * (len(widths) - 1)) / 2
+    for item, width in zip(delay["items"], widths):
         paint.tips[item["key"]] = item["tip"]
-        paint.text(x, y + 8, item["text"], DELAY_SIZE, theme.TEXT if item["strong"] else theme.MUTED, anchor="w",
+        paint.text(x, y, item["text"], DELAY_SIZE, theme.TEXT if item["strong"] else theme.MUTED, anchor="w",
                    bold=item["strong"], tag=f"tip_{item['key']}")
-        x += paint.text_width(item["text"], DELAY_SIZE) + (GROUP_GAP if item["gap"] else ITEM_GAP)
+        x += width + ITEM_GAP

@@ -176,17 +176,29 @@ def test_everything_switched_off_shows_nothing(running):
         client.close()
 
 
+def test_panel_shows_two_numbers_and_hover_lists_the_rest():
+    board = DelayBoard(1)
+    board.record_proc("a", 0.001)
+    view = board.view("a")
+    assert [item["key"] for item in view["items"]] == ["ch1_p56_dtotal", "ch1_p67_loss"]
+    assert [item["text"] for item in view["items"]] == ["1.00 ms", "0.0%"]
+    lines = view["items"][0]["tip"].split("\n")
+    assert lines[0] == "ch1_p56_dtotal = dproc + dqueue + dtrans + dprop = 1.000 + 0.000 + 0.000 + 0.000 = 1.000 ms"
+    assert [line.split(" = ")[0] for line in lines[1:]] == [
+        "ch1_p55_dproc", "ch1_p55_dqueue", "ch1_p56_dtrans", "ch1_p56_dprop",
+        "ch3_p90_estimated_rtt", "ch3_p90_dev_rtt", "ch3_p90_timeout"]
+    assert [line.split(" = ")[0] for line in view["items"][1]["tip"].split("\n")] == [
+        "ch1_p67_loss", "ch1_p60_intensity", "ch1_p70_throughput"]
+
+
 def test_display_switches_hide_variables():
     board = DelayBoard(1)
     board.record_proc("a", 0.001)
-    show = {"ch1_p55_dproc", "ch1_p56_dtotal", "ch1_p67_loss"}
+    show = {"ch1_p55_dproc", "ch1_p56_dtotal"}
     view = board.view("a", show)
     assert set(view) == show | {"items"}
-    assert [item["key"] for item in view["items"]] == ["ch1_p55_dproc", "ch1_p56_dtotal", "ch1_p67_loss"]
-    tips = {item["key"]: item["tip"] for item in view["items"]}
-    assert tips["ch1_p55_dproc"] == "ch1_p55_dproc = 1.000 ms"
-    assert tips["ch1_p56_dtotal"] == "ch1_p56_dtotal = dproc + dqueue + dtrans + dprop = 1.000 + 0.000 + 0.000 + 0.000 = 1.000 ms"
-    assert tips["ch1_p67_loss"] == "ch1_p67_loss = 0.0 %"
+    assert [item["key"] for item in view["items"]] == ["ch1_p56_dtotal"]
+    assert view["items"][0]["tip"].count("\n") == 1
     assert board.view("a", set())["items"] == []
 
 
@@ -214,4 +226,4 @@ def test_course_numbers_from_the_slides():
     assert view["ch1_p70_throughput"] == 20000 and view["ch1_p60_intensity"] == pytest.approx(0.02)
     board.ping_sent("a")
     assert board.view("a")["ch1_p67_loss"] == pytest.approx(33.3)
-    assert {item["key"]: item["tip"] for item in view["items"]}["ch3_p90_timeout"] == "ch3_p90_timeout = EstimatedRTT + 4 * DevRTT = 10.00 + 4 * 5.00 = 30.00 ms"
+    assert "ch3_p90_timeout = EstimatedRTT + 4 * DevRTT = 10.00 + 4 * 5.00 = 30.00 ms" in view["items"][0]["tip"]
