@@ -32,10 +32,10 @@
     return button;
   }
 
-  // 平常只顯示數字 滑鼠移上去由 title 顯示變數名稱 例如 ch1_p67_loss
-  function delayLine(line) {
+  // 平常只顯示 dtotal 滑鼠移上去由 title 顯示算式與其他變數
+  function delayLine(delay) {
     const div = document.createElement("div");
-    for (const item of line.items) {
+    for (const item of delay.items) {
       if (div.childNodes.length) div.append("  ");
       const span = document.createElement("span");
       span.title = item.tip;
@@ -80,7 +80,7 @@
       const cell = document.querySelector('.delay[data-id="' + player.id + '"]');
       if (!cell) continue;
       if (!player.delay) { cell.textContent = ""; continue; }
-      cell.replaceChildren(delayLine(player.delay.line1), delayLine(player.delay.line2));
+      cell.replaceChildren(delayLine(player.delay));
     }
   });
 </script>

@@ -32,21 +32,17 @@ def draw_players(paint: Painter, data: dict, armed: frozenset[str], lang: str = 
         paint.line(LEFT, y + ROW_H / 2, RIGHT, theme.LINE)
 
 
-DELAY_SIZE, DELAY_GAP = 11, 14
+DELAY_SIZE = 11
 
 
-# 每個數字單獨畫成一小段 平常只有數字 帶 tip_<變數名稱> tag 滑鼠移上去會浮出變數名稱與意義
-def draw_line(paint: Painter, line: dict, x: float, y: float) -> None:
-    for item in line["items"]:
-        paint.tips[item["key"]] = item["tip"]
-        paint.text(x, y, item["text"], DELAY_SIZE, theme.MUTED, anchor="w", tag=f"tip_{item['key']}")
-        x += paint.text_width(item["text"], DELAY_SIZE) + DELAY_GAP
-
-
+# 只畫 dtotal 一個數字 帶 tip_<變數名稱> tag 滑鼠移上去浮出算式與其他變數
 def draw_delay(paint: Painter, delay: dict | None, y: float, lang: str) -> None:
-    left = LEFT + DELAY_GAP
+    left = LEFT + 8
     if delay is None:
-        paint.text(left, y + 6, ui("delay_none", lang), DELAY_SIZE, theme.MUTED, anchor="w")
+        paint.text(left, y + 8, ui("delay_none", lang), DELAY_SIZE, theme.MUTED, anchor="w")
         return
-    draw_line(paint, delay["line1"], left, y + 6)
-    draw_line(paint, delay["line2"], left, y + 20)
+    x = left
+    for item in delay["items"]:
+        paint.tips[item["key"]] = item["tip"]
+        paint.text(x, y + 8, item["text"], DELAY_SIZE, theme.MUTED, anchor="w", tag=f"tip_{item['key']}")
+        x += paint.text_width(item["text"], DELAY_SIZE) + 14

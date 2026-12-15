@@ -30,20 +30,7 @@ DIGITS = 3
 PARTS = ("dproc", "dqueue", "dtrans", "dprop")
 KEYS = {"dproc": "ch1_p55_dproc", "dqueue": "ch1_p55_dqueue", "dtrans": "ch1_p56_dtrans", "dprop": "ch1_p56_dprop"}
 TOTAL_KEY = "ch1_p56_dtotal"
-# 滑鼠移上去浮出的字 變數名稱加上意義或公式 / hover text: variable name plus meaning or formula
-TIPS = {
-    "ch1_p55_dproc": "ch1_p55_dproc (ms)",
-    "ch1_p55_dqueue": "ch1_p55_dqueue (ms)",
-    "ch1_p56_dtrans": "ch1_p56_dtrans = L / R (ms)",
-    "ch1_p56_dprop": "ch1_p56_dprop = RTT / 2 (ms)",
-    "ch1_p56_dtotal": "ch1_p56_dtotal = dproc + dqueue + dtrans + dprop (ms)",
-    "ch1_p60_intensity": "ch1_p60_intensity = La / R",
-    "ch1_p67_loss": "ch1_p67_loss (%)",
-    "ch1_p70_throughput": "ch1_p70_throughput (bps)",
-    "ch3_p90_estimated_rtt": "ch3_p90_estimated_rtt = EstimatedRTT (ms)",
-    "ch3_p90_dev_rtt": "ch3_p90_dev_rtt = DevRTT (ms)",
-    "ch3_p90_timeout": "ch3_p90_timeout = EstimatedRTT + 4 * DevRTT (ms)",
-}
+RTT_KEYS = ("ch3_p90_estimated_rtt", "ch3_p90_dev_rtt", "ch3_p90_timeout")
 # EstimatedRTT = (1 - ALPHA) * EstimatedRTT + ALPHA * SampleRTT / DevRTT 的 BETA / ch3 p89-90
 ALPHA, BETA, DEV_FACTOR = 0.125, 0.25, 4
 THROUGHPUT_WINDOW = 10.0
@@ -64,26 +51,23 @@ class Delay:
         return parts | {TOTAL_KEY: round(sum(parts.values()), DIGITS)}
 
     # show: variable names switched on in ICN_config.json, None means all / ICN_config.json 開啟的變數，None 代表全部
-    # 每一項帶著變數名稱 key 讓畫面能在滑鼠移上去時顯示 sep 是這一項前面的符號
-    def items(self, show: set[str] | None = None) -> list[dict]:
+    # 滑鼠移上去浮出的第一行：每一項的算式 沒開的變數不寫
+    def formula(self, show: set[str] | None = None) -> str:
         parts = self.rounded()
-        keys = [KEYS[name] for name in PARTS] + [TOTAL_KEY]
-        return [{"key": key, "text": f"{parts[key]:.{DIGITS}f}", "tip": TIPS[key]}
-                for key in keys if show is None or key in show]
-
-    def text(self, show: set[str] | None = None) -> str:
-        return line_text(self.items(show))
+        terms = [f"{name} {parts[KEYS[name]]:.{DIGITS}f}" for name in PARTS if show is None or KEYS[name] in show]
+        total = show is None or TOTAL_KEY in show
+        if not terms and not total:
+            return ""
+        text = " + ".join(terms)
+        if total:
+            text = f"{TOTAL_KEY} = {text} = {parts[TOTAL_KEY]:.{DIGITS}f}" if terms else f"{TOTAL_KEY} = {parts[TOTAL_KEY]:.{DIGITS}f}"
+        return f"{text} ms"
 
 
 # Exponential smoothing so the numbers on the monitor do not jump around.
 # 指數平滑，讓監控上的數字不會亂跳。
 def smooth(old: float | None, sample: float) -> float:
     return sample if old is None else old + SMOOTHING * (sample - old)
-
-
-# 平常只顯示數字 連等式與單位都不寫 變數名稱與意義放在每項的 tip 滑鼠移上去才顯示
-def line_text(items: list[dict]) -> str:
-    return "  ".join(item["text"] for item in items)
 
 
 # 1500 bps -> "1.5 kbps"
@@ -173,6 +157,7 @@ class DelayBoard:
             window.popleft()
         return sum(bits for _, bits in window) / THROUGHPUT_WINDOW
 
+    # 平常只顯示 dtotal 一個數字 算式與其他變數都放在 tip 滑鼠移上去才顯示
     def view(self, digest: str, show: set[str] | None = None) -> dict | None:
         with self.lock:
             delay = self.delays.get(digest)
@@ -180,9 +165,10 @@ class DelayBoard:
                 return None
             values = delay.rounded() | self._extra(digest)
             kept = {key: value for key, value in values.items() if show is None or key in show}
-            first, second = delay.items(show), self._extra_items(digest, show)
-            return kept | {"text": line_text(first), "extra": line_text(second),
-                           "line1": {"items": first}, "line2": {"items": second}}
+            tip = "\n".join(line for line in (delay.formula(show), self._extra_text(digest, show)) if line)
+            items = [{"key": TOTAL_KEY, "text": f"{values[TOTAL_KEY]:.{DIGITS}f} ms", "tip": tip}] \
+                if show is None or TOTAL_KEY in show else []
+            return kept | {"text": items[0]["text"] if items else "", "tip": tip, "items": items}
 
     def _extra(self, digest: str) -> dict:
         bps = self._throughput(digest)
@@ -197,14 +183,22 @@ class DelayBoard:
             "ch3_p90_timeout": round(estimated + DEV_FACTOR * dev, DIGITS),
         }
 
-    def _extra_items(self, digest: str, show: set[str] | None = None) -> list[dict]:
+    # tip 的第二行：流量強度、遺失率、吞吐量與 RTT 三個數字 三個 RTT 都開著時寫成算式
+    def _extra_text(self, digest: str, show: set[str] | None = None) -> str:
         data = self._extra(digest)
-        pieces = (
-            ("ch1_p60_intensity", f"{data['ch1_p60_intensity']:.6f}"),
-            ("ch1_p67_loss", f"{data['ch1_p67_loss']:.1f}%"),
-            ("ch1_p70_throughput", rate_text(data["ch1_p70_throughput"])),
-            ("ch3_p90_estimated_rtt", f"{data['ch3_p90_estimated_rtt']:.2f}"),
-            ("ch3_p90_dev_rtt", f"{data['ch3_p90_dev_rtt']:.2f}"),
-            ("ch3_p90_timeout", f"{data['ch3_p90_timeout']:.2f}"),
-        )
-        return [{"key": key, "text": text, "tip": TIPS[key]} for key, text in pieces if show is None or key in show]
+        on = lambda key: show is None or key in show  # noqa: E731
+        pieces = []
+        if on("ch1_p60_intensity"):
+            pieces.append(f"La/R {data['ch1_p60_intensity']:.6f}")
+        if on("ch1_p67_loss"):
+            pieces.append(f"loss {data['ch1_p67_loss']:.1f}%")
+        if on("ch1_p70_throughput"):
+            pieces.append(f"throughput {rate_text(data['ch1_p70_throughput'])}")
+        estimated, dev, timeout = (data[key] for key in RTT_KEYS)
+        if all(on(key) for key in RTT_KEYS):
+            pieces.append(f"EstimatedRTT {estimated:.2f} + {DEV_FACTOR} * DevRTT {dev:.2f} = TimeoutInterval {timeout:.2f} ms")
+        else:
+            for key, label, value in zip(RTT_KEYS, ("EstimatedRTT", "DevRTT", "TimeoutInterval"), (estimated, dev, timeout)):
+                if on(key):
+                    pieces.append(f"{label} {value:.2f} ms")
+        return "  ".join(pieces)

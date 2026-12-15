@@ -61,7 +61,7 @@ def test_delay_text_adds_up():
     parts = delay.rounded()
     assert parts["ch1_p56_dtotal"] == round(parts["ch1_p55_dproc"] + parts["ch1_p55_dqueue"]
                                           + parts["ch1_p56_dtrans"] + parts["ch1_p56_dprop"], 3)
-    assert delay.text() == "0.012  0.004  0.008  0.120  0.144"
+    assert delay.formula() == "ch1_p56_dtotal = dproc 0.012 + dqueue 0.004 + dtrans 0.008 + dprop 0.120 = 0.144 ms"
 
 
 def test_transmission_delay_is_bits_over_rate():
@@ -172,7 +172,7 @@ def test_everything_switched_off_shows_nothing(running):
     try:
         assert wait_for(lambda: "welcome" in events)
         delay = server.snapshot()["players"][0]["delay"]
-        assert delay is None or (delay["text"] == "" and delay["extra"] == "")
+        assert delay is None or (delay["text"] == "" and delay["tip"] == "" and delay["items"] == [])
     finally:
         client.close()
 
@@ -182,10 +182,11 @@ def test_display_switches_hide_variables():
     board.record_proc("a", 0.001)
     show = {"ch1_p55_dproc", "ch1_p56_dtotal", "ch1_p67_loss"}
     view = board.view("a", show)
-    assert set(view) == show | {"text", "extra", "line1", "line2"}
-    assert view["text"] == "1.000  1.000"
-    assert view["extra"] == "0.0%"
-    assert board.view("a", set())["text"] == "" and board.view("a", set())["extra"] == ""
+    assert set(view) == show | {"text", "tip", "items"}
+    assert view["text"] == "1.000 ms"
+    assert view["tip"] == "ch1_p56_dtotal = dproc 1.000 = 1.000 ms\nloss 0.0%"
+    assert view["items"][0]["key"] == "ch1_p56_dtotal"
+    assert board.view("a", set())["text"] == "" and board.view("a", set())["tip"] == ""
 
 
 def test_net_config_display_defaults(tmp_path):
@@ -212,4 +213,4 @@ def test_course_numbers_from_the_slides():
     assert view["ch1_p70_throughput"] == 20000 and view["ch1_p60_intensity"] == pytest.approx(0.02)
     board.ping_sent("a")
     assert board.view("a")["ch1_p67_loss"] == pytest.approx(33.3)
-    assert view["extra"].endswith("10.00  5.00  30.00")
+    assert view["tip"].endswith("EstimatedRTT 10.00 + 4 * DevRTT 5.00 = TimeoutInterval 30.00 ms")

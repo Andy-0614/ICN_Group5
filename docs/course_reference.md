@@ -29,7 +29,7 @@ Variable names follow `ch{n}_p{m}_name`: chapter `n`, slide page `m`.
 
 TCP and UDP mode (`ch3_p2_udp` in `ICN_config.json`) uses Chapter 2 (socket programming with UDP and TCP, p114 and p118) and Chapter 3 (connectionless transport UDP and connection-oriented transport TCP, p2 and p3). Sockets are built from scratch on Winsock, without Python's `socket` module.
 
-`ICN_config.json` has a `true` / `false` switch for every variable above, so each number can be shown or hidden on the monitor. Hover over a number on the monitor to see its variable name, for example `ch1_p67_loss`. The `ch3_p2_udp` field (`false` = TCP, `true` = UDP, Chapter 3 p2) sets the transport mode.
+`ICN_config.json` has a `true` / `false` switch for every variable above, so each number can be shown or hidden on the monitor. The player row shows only the summary `ch1_p56_dtotal`; hover over it to see the formula and the other enabled numbers. The `ch3_p2_udp` field (`false` = TCP, `true` = UDP, Chapter 3 p2) sets the transport mode.
 
 Not shown: web players and the host's own player have no ping, so their `dprop` is 0 and they have no RTT or loss numbers.
 
@@ -60,6 +60,6 @@ Not shown: web players and the host's own player have no ping, so their `dprop` 
 
 TCP 與 UDP 模式（`ICN_config.json` 的 `ch3_p2_udp`）用到第 2 章（UDP 與 TCP 的 socket 程式設計，p114 與 p118）和第 3 章（無連線的 UDP 與連線導向的 TCP，p2 與 p3）。socket 是在 Winsock 上從頭實作，沒有用 Python 的 `socket` 模組。
 
-`ICN_config.json` 為上面每個變數各有一個 `true` / `false` 開關，可以單獨顯示或隱藏。滑鼠移到監控頁的數字上，會浮出它的變數名稱，例如 `ch1_p67_loss`。`ch3_p2_udp` 欄位（`false` 是 TCP，`true` 是 UDP，第 3 章 p2）決定傳輸協定。
+`ICN_config.json` 為上面每個變數各有一個 `true` / `false` 開關，可以單獨顯示或隱藏。玩家列平常只顯示總結 `ch1_p56_dtotal`，滑鼠移上去才會浮出算式與其他開啟的數字。`ch3_p2_udp` 欄位（`false` 是 TCP，`true` 是 UDP，第 3 章 p2）決定傳輸協定。
 
 沒有顯示的情況：網頁玩家與主辦方自己的玩家沒有 ping，所以 `dprop` 記為 0，也沒有 RTT 與遺失率。

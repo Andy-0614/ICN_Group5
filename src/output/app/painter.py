@@ -18,7 +18,7 @@ PRESS_DROP = 2
 ICON_SCALE, ICON_GAP = 1.2, 0.5
 TEXT_ALIGN = {"w": "left", "e": "right"}
 TIP_PREFIX, TIP_BOX = "tip_", "tipbox"
-TIP_SIZE, TIP_PAD, TIP_H, TIP_OFFSET_X, TIP_OFFSET_Y = 11, 8, 22, 12, 16
+TIP_SIZE, TIP_PAD, TIP_H, TIP_LINE, TIP_OFFSET_X, TIP_OFFSET_Y = 11, 8, 22, 15, 12, 16
 
 
 def prepare_windows() -> None:
@@ -69,10 +69,11 @@ class Painter:
             return
         label = self.tips.get(names[-1], names[-1])
         width = text_image(label, TIP_SIZE, theme.BG).width + 2 * TIP_PAD
+        height = TIP_H + (label.count("\n")) * TIP_LINE
         left = min(x + TIP_OFFSET_X, self.canvas.winfo_width() - width - 4)
         top = y + TIP_OFFSET_Y
-        self.rect(left, top, width, TIP_H, theme.TEXT, TIP_BOX, radius=6)
-        self.text(left + width / 2, top + TIP_H / 2, label, TIP_SIZE, theme.BG, tag=TIP_BOX)
+        self.rect(left, top, width, height, theme.TEXT, TIP_BOX, radius=6)
+        self.text(left + width / 2, top + height / 2, label, TIP_SIZE, theme.BG, tag=TIP_BOX)
 
     def text_width(self, text: str, size: int) -> int:
         return text_image(text, size, theme.MUTED, False, "left").width
