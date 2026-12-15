@@ -105,7 +105,7 @@ class ClientSession:
         with self.lock:
             if connection is not self.connection:
                 return
-            lost = not connection.quitting.is_set() and self.state.notice_kind != "kicked"
+            lost = not connection.quitting.is_set() and self.state.notice_kind not in ("kicked", "mode_changed")
             if lost and self.token and self.grace > 0:
                 self.connection = None
                 self.reconnect_until = time.monotonic() + self.grace

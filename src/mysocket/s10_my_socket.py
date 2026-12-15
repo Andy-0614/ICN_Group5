@@ -3,13 +3,24 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Self
 
-from .s00_constants import AF_INET, IPPROTO_TCP, RECV_BUFFER_SIZE, SOCK_STREAM, SOMAXCONN
+from .s00_constants import (
+    AF_INET,
+    IPPROTO_TCP,
+    IPPROTO_UDP,
+    MAX_DATAGRAM_SIZE,
+    MESSAGE_ENCODING,
+    RECV_BUFFER_SIZE,
+    SOCK_DGRAM,
+    SOCK_STREAM,
+    SOMAXCONN,
+)
 from .s01_wsa_startup import wsa_cleanup, wsa_startup
 from .s02_socket_handle import socket_close, socket_create, socket_shutdown
 from .s05_bind import set_exclusive_addr_use, socket_bind
 from .s06_listen import socket_listen
 from .s07_accept import socket_accept
 from .s08_connect import socket_connect
+from .s13_datagram import set_recv_timeout, socket_recvfrom, socket_sendto
 from .s09_send_recv import recv_exact, recv_message, send_all, send_message, socket_recv
 
 
@@ -27,11 +38,12 @@ def winsock() -> Generator[None]:
 class MySocket:
 
     # handle 可以從外面帶進來 因為 accept 拿到的 client 已經有 handle
-    def __init__(self, handle: int | None = None) -> None:
-        self.handle: int | None = (
-            handle if handle is not None
-            else socket_create(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-        )
+    # udp=True 用資料報 因為 UDP 的一個資料報就是一則訊息 不用長度欄位
+    def __init__(self, handle: int | None = None, udp: bool = False) -> None:
+        self.udp = udp
+        if handle is None:
+            handle = socket_create(AF_INET, SOCK_DGRAM, IPPROTO_UDP) if udp else socket_create(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+        self.handle: int | None = handle
         self._close_lock = threading.Lock()
 
     # 檢查 handle 還在 因為 close 之後 handle 是 None
@@ -67,11 +79,29 @@ class MySocket:
     def recv_exact(self, size: int) -> bytes:
         return recv_exact(self._require_open(), size)
 
+    # UDP 沒有連線 server 用 sendto / recvfrom 指定對方
+    def sendto(self, data: bytes, ip: str, port: int) -> int:
+        return socket_sendto(self._require_open(), data, ip, port)
+
+    def recvfrom(self, size: int = MAX_DATAGRAM_SIZE) -> tuple[bytes, tuple[str, int]]:
+        return socket_recvfrom(self._require_open(), size)
+
+    def set_recv_timeout(self, milliseconds: int) -> None:
+        set_recv_timeout(self._require_open(), milliseconds)
+
     # 遊戲用這組 因為每次猜測跟回覆都是一則訊息
     def send_message(self, text: str) -> None:
+        if self.udp:
+            data = text.encode(MESSAGE_ENCODING)
+            if len(data) > MAX_DATAGRAM_SIZE:
+                raise OSError(f"datagram too large: {len(data)} bytes")
+            send_all(self._require_open(), data)
+            return
         send_message(self._require_open(), text)
 
     def recv_message(self) -> str:
+        if self.udp:
+            return socket_recv(self._require_open(), MAX_DATAGRAM_SIZE).decode(MESSAGE_ENCODING)
         return recv_message(self._require_open())
 
     # 先通知對方不再收送 再關掉 因為 Windows 只有 close 才會讓卡在 recv 的 thread 結束

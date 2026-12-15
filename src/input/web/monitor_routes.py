@@ -21,6 +21,7 @@ class MonitorActions:
     set_time_limit: Callable[[int], bool] = lambda _: False
     clear_leaderboard: Callable[[], bool] = lambda: False
     kick_all: Callable[[], bool] = lambda: False
+    set_mode: Callable[[str], bool] = lambda _: False
 
 
 def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], token: str,
@@ -81,6 +82,11 @@ def register_monitor(app: Flask, page: str, login_page: Callable[[str], str], to
     @app.post("/monitor/kick_all")
     def monitor_kick_all():
         return jsonify(ok=actions.kick_all())
+
+    @app.post("/monitor/mode")
+    def monitor_mode():
+        mode = str((request.get_json(silent=True) or {}).get("mode", ""))
+        return jsonify(ok=actions.set_mode(mode))
 
     @app.post("/monitor/kick")
     def monitor_kick():

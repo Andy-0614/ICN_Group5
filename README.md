@@ -100,9 +100,27 @@ uv run src/client.py
 | `kickall` | 讓所有人斷線（3 秒內輸入兩次），包含沒在看的裝置，玩家可以馬上重新連線 |
 | `time 分鐘` | 設定下一局的時間限制，例如 `time 5`；`time 0` 代表不限時，最多 120 分鐘 |
 | `clear` | 清除累積排行（3 秒內輸入兩次） |
+| `mode tcp` 或 `mode udp` | 切換傳輸協定（3 秒內輸入兩次），所有 socket 玩家會斷線，要用新協定重新連線 |
 | `help` | 顯示指令 |
 
+## 傳輸協定與延遲
+
+Server 與 cli、app client 的連線可以用 **TCP** 或 **UDP**（網頁玩家走 HTTP，不受影響）。UDP 沒有連線：server 把每個來源地址當成一個玩家，client 先送 `hello` 報到；意外斷線時用 ping 與 pong 當心跳，靜默超過 10 秒（`UDP_IDLE_SECONDS`）就視為離線。UDP 不保證送達與順序，遊戲不做重送。
+
+- 預設協定寫在 `ICN_config.json` 的 `ch3_p2_udp`（`false` 是 TCP，`true` 是 UDP）。
+- Server 切換：監控頁（app 與網頁）的「傳輸協定」卡片按兩次，或終端機輸入 `mode udp` 兩次，或啟動時加 `--mode udp`。
+- Client 切換：啟動時加 `--mode udp`，或連線目標前面加協定，例如 `udp://192.168.1.5:2026`、`tcp://192.168.1.5:2026`。協定不一致時連不上（UDP client 連 TCP server 會等 3 秒後失敗）。
+- 切換協定會讓所有 socket 玩家斷線，他們會收到提示。
+
+監控頁的玩家列會顯示課程投影片的網路數字，變數名稱格式是 `ch{n}_p{m}_名稱`（章、頁）。每個變數的出處、公式與量法見 [課程對照](docs/course_reference.md)，每個變數都可以在 `ICN_config.json` 的 `display` 單獨開關。
+
+網頁玩家與本機玩家沒有 ping，`dprop` 記為 0，也沒有 RTT 與遺失率。
+
 ## 設定
+
+- `ICN_config.json`：網路設定，沒有這個檔案時用預設值。JSON 不能寫註解，欄位說明如下；其他網路數字是程式裡的常數：`LINK_RATE_MBPS`（鏈路速率 R，100 Mbps，`src/game/net_delay.py`）、`PING_SECONDS`（2 秒）與 `UDP_IDLE_SECONDS`（10 秒，都在 `src/interface/protocol.py`）。
+  - `ch3_p2_udp`：`false` 是 TCP，`true` 是 UDP（第 3 章 p2）。
+  - 其他每個 `ch{n}_p{m}_名稱` 變數各一個 `true` / `false`，決定這個數字要不要顯示在玩家列，全部設成 `false` 就不顯示。滑鼠移到玩家列的數字上，會浮出它的變數名稱，例如 `ch1_p67_loss`。
 
 - `config.json`：遊戲設定與執行狀態，沒有這個檔案時會用預設值，執行後會自動建立。可以調整 `len`（答案位數）、`guess_delay`（猜測冷卻秒數）、`port`（遊戲 port）、`web_port`、`server_web_port`、`reconnect_grace`（斷線保留位置的秒數，0 代表不保留）、`time_limit`（每局時間限制的秒數，0 代表不限時）、`lang`（app 與終端機的介面語言，`zh` 或 `en`）。
 - `stats.json`：累積排行的紀錄，第一次有人完成一場時自動建立，已加進 `.gitignore`。
@@ -111,6 +129,7 @@ uv run src/client.py
 ## 文件
 
 - [公開架設](docs/deploy.md)：區網、Cloudflare tunnel、ngrok 的設定步驟
+- [課程對照](docs/course_reference.md)：監控頁的網路數字與 TCP / UDP 對應課程哪一章哪一頁
 - [開發筆記](docs/development.md)：專案規則與設計想法
 
 ## 更新內容

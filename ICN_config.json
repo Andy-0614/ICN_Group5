@@ -1,0 +1,14 @@
+{
+    "ch3_p2_udp": false,
+    "ch1_p55_dproc": true,
+    "ch1_p55_dqueue": true,
+    "ch1_p56_dtrans": true,
+    "ch1_p56_dprop": true,
+    "ch1_p56_dtotal": true,
+    "ch1_p60_intensity": true,
+    "ch1_p67_loss": true,
+    "ch1_p70_throughput": true,
+    "ch3_p90_estimated_rtt": true,
+    "ch3_p90_dev_rtt": true,
+    "ch3_p90_timeout": true
+}

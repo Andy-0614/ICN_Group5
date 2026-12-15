@@ -2,7 +2,7 @@ import threading
 from collections.abc import Callable
 from typing import Protocol
 
-from client_side.client_connection import ClientConnection, parse_target
+from client_side.client_connection import ClientConnection, parse_target, target_mode
 
 URL_SCHEMES = ("http://", "https://")
 
@@ -27,4 +27,4 @@ def open_connection(target: str, on_log: Callable[[str], None]) -> Connection:
     if is_url(target):
         from client_side.remote.http_connection import HttpConnection
         return HttpConnection(target, on_log=on_log)
-    return ClientConnection(parse_target(target), on_log=on_log)
+    return ClientConnection(parse_target(target), mode=target_mode(target), on_log=on_log)

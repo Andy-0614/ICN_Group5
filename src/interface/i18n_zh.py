@@ -36,6 +36,7 @@ TEXT = {
     "round_timeout": "時間到！答案是 {ans}\n共 {winners}/{total} 人猜對 按下進入遊戲 加入下一場",
     "time_warning": "只剩 {seconds} 秒！",
     "kicked":      "你已被主辦方請出\n可以重新連線",
+    "mode_changed": "主辦方已改用 {mode}\n請用 {mode} 重新連線",
     "confirm_x":   "{seconds} 秒內再輸入一次 x 才會退出這場",
     "confirm_q":   "{seconds} 秒內再輸入一次 q 才會離線",
     "named":       "你的名字是 {name}",

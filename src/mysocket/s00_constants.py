@@ -23,6 +23,8 @@ WSASYS_STATUS_LEN = 128
 AF_INET = 2                  # 要用哪種地址 (2 代表使用 IPv4)
 SOCK_STREAM = 1              # 要用哪種傳法 (1 代表使用串流)
 IPPROTO_TCP = 6              # 要用哪種協定 (6 代表使用 TCP)
+SOCK_DGRAM = 2               # 要用哪種傳法 (2 代表使用資料報 UDP)
+IPPROTO_UDP = 17             # 要用哪種協定 (17 代表使用 UDP)
 SOCKET_ERROR = -1            # 大部分 function 失敗的時候 回覆 -1
 SD_BOTH = 2                  # shutdown 要停哪一邊 (2 代表收跟送都停)
 
@@ -59,3 +61,8 @@ LENGTH_PREFIX_SIZE = 4       # 訊息前面的長度欄位 (4 bytes)
 NETWORK_BYTE_ORDER = "big"   # 網路的位元組順序 (big 代表高位先送)
 MAX_MESSAGE_SIZE = 1 << 20   # 一則訊息最大 (1 MiB)
 MESSAGE_ENCODING = "utf-8"   # 訊息內容的編碼 (utf-8)
+
+# ---- s13 UDP sendto() / recvfrom() ----
+SO_RCVTIMEO = 0x1006         # 要改哪個設定 (0x1006 代表 recv 最多等幾 ms)
+MAX_DATAGRAM_SIZE = 65507    # 一個 UDP 資料報最大的內容 (65535 - 8 UDP 標頭 - 20 IP 標頭)
+UDP_HEADER_SIZE = 8          # UDP 標頭 (8 bytes)

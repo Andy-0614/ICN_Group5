@@ -44,11 +44,12 @@ class MonitorWindow:
 
     def render(self, data: dict, show_answer: bool, tab: str, armed: frozenset[str]) -> None:
         self.canvas.delete("all")
+        self.paint.trim()
         self.paint.text(TITLE_X, TITLE_Y, TITLE, TITLE_SIZE, theme.TEXT, anchor="w", bold=True)
         self._lang_button()
         draw_end_button(self.paint, data["on"], "end" in armed, self.lang)
         draw_kick_all_button(self.paint, data["connected"], "kick_all" in armed, self.lang)
-        draw_stats(self.paint, data, show_answer, self.lang)
+        draw_stats(self.paint, data, show_answer, self.lang, armed)
         draw_tabs(self.paint, tuple((name, ui(key, self.lang)) for name, key in TABS), tab)
         draw_time_limit(self.paint, data["time_limit"], self.lang)
         if tab == PLAYERS_TAB:
@@ -58,6 +59,7 @@ class MonitorWindow:
         else:
             draw_rank(self.paint, data, self.lang)
         draw_qr_panel(self.paint, data, self.target_entry, self.lang)
+        self.paint.show_tip()
 
     # 右上角切換語言 顯示的是另一種語言的名稱
     def _lang_button(self) -> None:

@@ -39,6 +39,7 @@ TEXT = {
     "round_timeout": "time is up! answer {ans}\n{winners}/{total} got it, press Enter (j) for the next round",
     "time_warning": "{seconds} seconds left!",
     "kicked":      "you were removed by the host\nyou can connect again",
+    "mode_changed": "the host switched to {mode}\nconnect again with {mode}",
     "confirm_x":   "type x again within {seconds} s to leave this round",
     "confirm_q":   "type q again within {seconds} s to disconnect",
     "named":       "your name is now {name}",

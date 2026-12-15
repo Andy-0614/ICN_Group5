@@ -3,19 +3,23 @@ import time
 from collections.abc import Callable
 
 from env.config_file import load_json, load_stats, save_stats, update_json
+from env.net_config import TCP, UDP, load_net_config, parse_mode, save_net_config
 from game.game import Game
 from game.leaderboard import Leaderboard
 from game.names import parse_name_command
+from game.net_delay import LINK_RATE_MBPS, DelayBoard
 from game.reconnect import parse_resume_command
 from game.time_limit import MAX_MINUTES, SECONDS_PER_MINUTE
 from game.rules import gen_id
 from input.net.receive_loop import accept_loop, recv_loop
+from interface.protocol import PING_KIND, PING_SECONDS, UDP_IDLE_SECONDS, parse_pong
 from interface.types import ALL, Addr, Channel, Event
 from mysocket import MySocket, winsock
-from mysocket.s00_constants import INADDR_ANY
+from mysocket.s00_constants import INADDR_ANY, LENGTH_PREFIX_SIZE, UDP_HEADER_SIZE
 from mysocket.s12_local_ip import local_ipv4
 from output import terminal_log
 from output.net.net_sender import NetSender, send_event
+from server_side.udp_listener import UdpListener
 
 
 TICK_SECONDS = 1
@@ -29,7 +33,12 @@ class GameServer:
         self.game = Game(int(self.config["len"]), guess_delay=float(self.config["guess_delay"]),
                          time_limit=float(self.config["time_limit"]))
         self.game.board = Leaderboard(load_stats())
-        self.out = NetSender(self.addr)
+        self.net = load_net_config()
+        self.mode: str = self.net["mode"]
+        self.delays = DelayBoard()
+        self.out = NetSender(self.addr, self.delays.record_sent, self._overhead())
+        self.listener: MySocket | None = None
+        self.udp: UdpListener | None = None
         self.lock = threading.RLock()
         self.target = ""
         self.local_ip = ""
@@ -39,16 +48,31 @@ class GameServer:
         self.leaving: set[str] = set()
         self.replaced: set[Channel] = set()
 
+    # 每則訊息在線路上多出來的 bytes TCP 是長度欄位 UDP 是 UDP 標頭
+    def _overhead(self) -> int:
+        return UDP_HEADER_SIZE if self.mode == UDP else LENGTH_PREFIX_SIZE
+
+    # 玩家列加上網路數字 只附 ICN_config.json 的 display 裡開啟的變數
+    def _players(self) -> list[dict]:
+        players = self.game.players()
+        show = {key for key, on in self.net["display"].items() if on}
+        return [player | {"delay": self.delays.view(player["id"], show)} for player in players]
+
+    def net_info(self) -> dict:
+        return {"mode": self.mode,
+                "linkRateMbps": LINK_RATE_MBPS, "pingSeconds": PING_SECONDS, "port": self.addr[1]}
+
     def snapshot(self) -> dict:
         with self.lock:
             return {
+                "net": self.net_info(),
                 "on": self.game.on,
                 "ans": self.game.ans,
                 "winners": self.game.winners,
                 "total": self.game.total,
                 "connected": len(self.game.user),
                 "rank": self.game.rank.rows(),
-                "players": self.game.players(),
+                "players": self._players(),
                 "target": self.target,
                 "time_limit": round(self.game.time_limit),
                 "remaining": self.game.remaining(),
@@ -107,11 +131,44 @@ class GameServer:
         terminal_log.info("server", f"time limit for next round: {minutes} min" if minutes else "next round has no time limit")
         return True
 
-    # 每秒檢查一次時間 時間到時跟主辦方強制結束一樣
+    # 切換 TCP 與 UDP 先通知所有 socket 玩家並關線 再換監聽 玩家用新的協定重新連線
+    def set_mode(self, mode: str) -> bool:
+        mode = parse_mode(mode) or ""
+        with self.lock:
+            if not mode or mode == self.mode or self.listener is None:
+                return False
+            for digest in self.out.pingable_digests():
+                self.out.send(digest, "mode_changed", {"mode": mode})
+                self.leaving.add(digest)
+            outboxes = [self.out.remove(digest) for digest in self.out.pingable_digests() if digest in self.out.conns]
+        for outbox in outboxes:
+            if outbox is not None:
+                outbox.flush()
+                outbox.conn.close()
+        self._close_listener()
+        with self.lock:
+            self.mode = mode
+            self.out.overhead = self._overhead()
+            self.net = save_net_config({"mode": mode})
+        self._open_listener()
+        terminal_log.info("server", f"mode switched to {mode}")
+        return True
+
+    # 每秒檢查一次時間 時間到時跟主辦方強制結束一樣 每 pingSeconds 秒量一次 RTT
     def tick_forever(self) -> None:
+        ticks = 0
         while True:
             time.sleep(TICK_SECONDS)
+            ticks += TICK_SECONDS
             self.run(self.game.tick)
+            if ticks >= PING_SECONDS:
+                ticks = 0
+                self.ping_all()
+
+    def ping_all(self) -> None:
+        with self.lock:
+            for digest in self.out.pingable_digests():
+                self.out.send(digest, PING_KIND, {"n": self.delays.ping_sent(digest)})
 
     def set_target(self, target: str) -> None:
         with self.lock:
@@ -138,6 +195,17 @@ class GameServer:
             self.deliver(events)
 
     def on_message(self, digest: str, addr: Addr, text: str) -> bool:
+        pong = parse_pong(text)
+        if pong is not None:
+            self.delays.pong(digest, pong)
+            return True
+        started = time.perf_counter()
+        try:
+            return self._handle_command(digest, addr, text)
+        finally:
+            self.delays.record_proc(digest, time.perf_counter() - started)
+
+    def _handle_command(self, digest: str, addr: Addr, text: str) -> bool:
         terminal_log.log_recv("server", self.addr, "client", addr, text)
         cmd = text.strip()
         if cmd.lower() == "q":
@@ -161,7 +229,7 @@ class GameServer:
         return True
 
     # resumable 的連線會拿到重連 token 網頁玩家靠 cookie 認人 不需要 token
-    def attach(self, channel: Channel, addr: Addr, resumable: bool = False) -> str | None:
+    def attach(self, channel: Channel, addr: Addr, resumable: bool = False, pingable: bool = False) -> str | None:
         terminal_log.info("server", f"{addr[0]}:{addr[1]} > {self.addr[0]}:{self.addr[1]} connected")
         digest = gen_id()
         with self.lock:
@@ -175,7 +243,7 @@ class GameServer:
                 token = gen_id()
                 self.tokens[token] = digest
                 events[0].info["token"] = token
-            self.out.add(digest, channel, addr)
+            self.out.add(digest, channel, addr, pingable)
             self.deliver(events)
         return digest
 
@@ -188,6 +256,8 @@ class GameServer:
             outbox = self.out.remove(digest)
             keep = keep_seat and self.grace > 0 and digest in self.game.user and digest not in self.leaving
             self.leaving.discard(digest)
+            if not keep:
+                self.delays.forget(digest)
         if outbox is not None:
             outbox.flush()
         if not keep:
@@ -213,6 +283,7 @@ class GameServer:
         timer = self.timers.pop(digest, None)
         if timer is not None:
             timer.cancel()
+        self.delays.forget(digest)
         self._forget(digest)
         self.run(self.game.leave, digest)
         terminal_log.info("server", "a disconnected player did not come back in time")
@@ -235,6 +306,7 @@ class GameServer:
             if timer is not None:
                 timer.cancel()
             self._forget(digest)
+            self.delays.forget(digest)
             self.run(self.game.leave, digest)
             events = self.game.restore(old)
             events[0].info["token"] = token
@@ -258,9 +330,9 @@ class GameServer:
         self.run(self.game.restore, digest)
 
     # 處理使用者功能
-    def on_connect(self, conn: MySocket, addr: Addr) -> None:
+    def on_connect(self, conn: Channel, addr: Addr) -> None:
         with conn:
-            digest = self.attach(conn, addr, resumable=True)
+            digest = self.attach(conn, addr, resumable=True, pingable=True)
             if digest is None:
                 return
             seat = [digest]
@@ -277,18 +349,37 @@ class GameServer:
             finally:
                 self.detach(seat[0], addr, keep_seat=True, channel=conn)
 
+    # 依目前的 mode 開監聽 TCP 用 listen 與 accept UDP 用 recvfrom 把每個地址當一條連線
+    def _open_listener(self) -> None:
+        is_udp = self.mode == UDP
+        sock = MySocket(udp=is_udp)
+        sock.bind(*self.addr)
+        if is_udp:
+            self.udp = UdpListener(sock, self.on_connect, UDP_IDLE_SECONDS)
+            threading.Thread(target=self.udp.run, daemon=True).start()
+        else:
+            sock.listen()
+            threading.Thread(target=accept_loop, args=(sock, self.on_connect), daemon=True).start()
+        self.listener = sock
+        terminal_log.info("server", f"listening on {self.mode} {self.addr[0]}:{self.addr[1]} (Ctrl+C to stop)")
+
+    def _close_listener(self) -> None:
+        if self.udp is not None:
+            self.udp.close_all()
+            self.udp = None
+        if self.listener is not None:
+            self.listener.close()
+            self.listener = None
+
     def serve(self, show: Callable[[GameServer], None]) -> None:
-        with winsock(), MySocket() as srv:
-            srv.bind(*self.addr)
-            srv.listen()
+        with winsock():
+            self._open_listener()
             self.local_ip = local_ipv4()
             self.target = f"{self.local_ip}:{self.addr[1]}"
-            terminal_log.info("server", f"listening on {self.addr[0]}:{self.addr[1]} (Ctrl+C to stop)")
-            threading.Thread(target=accept_loop, args=(srv, self.on_connect), daemon=True).start()
             threading.Thread(target=self.tick_forever, daemon=True).start()
             try:
                 show(self)
             except KeyboardInterrupt:
                 pass
+            self._close_listener()
             terminal_log.info("server", "stopped")
-

@@ -5,13 +5,14 @@
   .players th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   .players td { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .players .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  .players .delay { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre; text-align: left; }
   .kick { font: 700 13px var(--font); padding: 4px 12px; border: none; border-radius: 6px; background: var(--panel); color: var(--error); cursor: pointer; }
   .kick.armed { background: var(--error); color: #ffffff; }
 </style>
 <section class="players">
   <h2 data-i18n="tab_players"></h2>
   <table>
-    <thead><tr><th data-i18n="players_order"></th><th data-i18n="col_name"></th><th data-i18n="players_number"></th><th data-i18n="status"></th><th></th></tr></thead>
+    <thead><tr><th data-i18n="players_order"></th><th data-i18n="col_name"></th><th data-i18n="players_number"></th><th data-i18n="status"></th><th data-i18n="col_delay"></th><th></th></tr></thead>
     <tbody id="player-rows"></tbody>
   </table>
   <div class="empty" id="players-empty" data-i18n="players_empty"></div>
@@ -29,6 +30,21 @@
     return button;
   }
 
+  // 每個數字一個 span 滑鼠移上去由 title 顯示變數名稱 例如 ch1_p67_loss
+  function delayLine(line) {
+    const div = document.createElement("div");
+    for (const item of line.items) {
+      if (item.sep) div.append(" " + item.sep + " ");
+      else if (div.childNodes.length) div.append("  ");
+      const span = document.createElement("span");
+      span.title = item.key;
+      span.textContent = item.text;
+      div.appendChild(span);
+    }
+    if (line.unit && line.items.length) div.append(" " + line.unit);
+    return div;
+  }
+
   function playerRow(player, index) {
     const row = document.createElement("tr");
     const number = player.number ? t("number_short", { number: player.number }) : "—";
@@ -37,6 +53,10 @@
       cell.textContent = value;
       row.appendChild(cell);
     }
+    const delayCell = document.createElement("td");
+    delayCell.className = "delay";
+    delayCell.dataset.id = player.id;
+    row.appendChild(delayCell);
     const cell = document.createElement("td");
     cell.appendChild(kickButton(player));
     row.appendChild(cell);
@@ -44,11 +64,20 @@
   }
 
   // 資料沒變就不重畫 避免輪詢把按鈕換掉而吃掉點擊
+  // 延遲每次輪詢都會變 所以不放進重畫的判斷 只原地更新文字
   renderers.push((data) => {
-    const key = lang + JSON.stringify(data.players) + Object.keys(armedUntil).filter(isArmed).join();
-    if (key === shownPlayers) return;
-    shownPlayers = key;
-    document.getElementById("player-rows").replaceChildren(...data.players.map(playerRow));
-    document.getElementById("players-empty").style.display = data.players.length ? "none" : "block";
+    const rows = data.players.map(({ delay, ...player }) => player);
+    const key = lang + JSON.stringify(rows) + Object.keys(armedUntil).filter(isArmed).join();
+    if (key !== shownPlayers) {
+      shownPlayers = key;
+      document.getElementById("player-rows").replaceChildren(...data.players.map(playerRow));
+      document.getElementById("players-empty").style.display = data.players.length ? "none" : "block";
+    }
+    for (const player of data.players) {
+      const cell = document.querySelector('.delay[data-id="' + player.id + '"]');
+      if (!cell) continue;
+      if (!player.delay) { cell.textContent = t("delay_none"); continue; }
+      cell.replaceChildren(delayLine(player.delay.line1), delayLine(player.delay.line2));
+    }
   });
 </script>

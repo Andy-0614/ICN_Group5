@@ -10,7 +10,8 @@ class MonitorInput:
                  end_round: Callable[[], bool], kick: Callable[[str], bool],
                  on_change: Callable[[], None], set_time_limit: Callable[[int], bool] = lambda _: False,
                  clear_board: Callable[[], bool] = lambda: False, on_lang: Callable[[], None] = lambda: None,
-                 kick_all: Callable[[], bool] = lambda: False) -> None:
+                 kick_all: Callable[[], bool] = lambda: False,
+                 set_mode: Callable[[str], bool] = lambda _: False) -> None:
         self.take_target = take_target
         self.set_target = set_target
         self.end_round = end_round
@@ -19,6 +20,7 @@ class MonitorInput:
         self.clear_board = clear_board
         self.on_lang = on_lang
         self.kick_all = kick_all
+        self.set_mode = set_mode
         self.on_change = on_change
         self.show_answer = False
         self.tab = RANK_TAB
@@ -44,6 +46,8 @@ class MonitorInput:
             self.clear_board()
         elif name == "kick_all" and self.confirm.confirm(action):
             self.kick_all()
+        elif name == "mode" and self.confirm.confirm(action):
+            self.set_mode(value)
         elif name == "kick" and self.confirm.confirm(action):
             self.kick(value)
         self.on_change()

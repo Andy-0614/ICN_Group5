@@ -17,6 +17,8 @@ CLICK_SLOP, SWIPE_PX = 10, 60
 PRESS_DROP = 2
 ICON_SCALE, ICON_GAP = 1.2, 0.5
 TEXT_ALIGN = {"w": "left", "e": "right"}
+TIP_PREFIX, TIP_BOX = "tip_", "tipbox"
+TIP_SIZE, TIP_PAD, TIP_H, TIP_OFFSET_X, TIP_OFFSET_Y = 11, 8, 22, 12, 16
 
 
 def prepare_windows() -> None:
@@ -41,6 +43,38 @@ class Painter:
         self.pressed_tag = ""
         canvas.bind("<ButtonPress-1>", self._remember_press)
         canvas.bind("<ButtonRelease-1>", self._release_press, add="+")
+        # 滑鼠停在帶有 tip_ 開頭 tag 的項目上 就在旁邊浮出 tag 後面的名稱
+        self.pointer: tuple[int, int] | None = None
+        canvas.bind("<Motion>", self._on_motion)
+        canvas.bind("<Leave>", self._on_leave)
+
+    def _on_motion(self, event: tk.Event) -> None:
+        self.pointer = (event.x, event.y)
+        self.show_tip()
+
+    def _on_leave(self, _: tk.Event) -> None:
+        self.pointer = None
+        self.canvas.delete(TIP_BOX)
+
+    # 重畫後也要呼叫 因為畫面清空時浮出的字也被清掉了 但滑鼠可能還停在原處
+    def show_tip(self) -> None:
+        self.canvas.delete(TIP_BOX)
+        if self.pointer is None:
+            return
+        x, y = self.pointer
+        names = [tag[len(TIP_PREFIX):] for item in self.canvas.find_overlapping(x, y, x, y)
+                 for tag in self.canvas.gettags(item) if tag.startswith(TIP_PREFIX)]
+        if not names:
+            return
+        label = names[-1]
+        width = text_image(label, TIP_SIZE, theme.BG).width + 2 * TIP_PAD
+        left = min(x + TIP_OFFSET_X, self.canvas.winfo_width() - width - 4)
+        top = y + TIP_OFFSET_Y
+        self.rect(left, top, width, TIP_H, theme.TEXT, TIP_BOX, radius=6)
+        self.text(left + width / 2, top + TIP_H / 2, label, TIP_SIZE, theme.BG, tag=TIP_BOX)
+
+    def text_width(self, text: str, size: int) -> int:
+        return text_image(text, size, theme.MUTED, False, "left").width
 
     def _remember_press(self, event: tk.Event) -> None:
         self.press = (event.x, event.y)
@@ -108,6 +142,11 @@ class Painter:
 
     def line(self, x1: float, y: float, x2: float, color: str) -> None:
         self.canvas.create_line(x1, y, x2, y, fill=color)
+
+    # 延遲文字常常換 圖片快取會一直變大 在畫面清空後超過上限就整批丟掉 因為這時沒有東西在用它們
+    def trim(self, limit: int = 1500) -> None:
+        if len(self.photos) > limit:
+            self.photos.clear()
 
     def new_tag(self) -> str:
         return f"item{next(self.tags)}"
