@@ -114,6 +114,10 @@ Server 與 cli、app client 的連線可以用 **TCP** 或 **UDP**（網頁玩�
 
 監控頁的玩家列會顯示課程投影片的網路數字，變數名稱格式是 `ch{n}_p{m}_名稱`（章、頁）。每個變數的出處、公式與量法見 [課程對照](docs/course_reference.md)，每個變數都可以在 `ICN_config.json` 的 `display` 單獨開關。
 
+下圖標出這些變數在桌面監控視窗的位置（網頁監控頁的位置相同）：
+
+![監控頁的網路變數位置](docs/demo/monitor_params.png)
+
 網頁玩家與本機玩家沒有 ping，`dprop` 記為 0，也沒有 RTT 與遺失率。
 
 ## 設定
