@@ -36,14 +36,12 @@
   function delayLine(line) {
     const div = document.createElement("div");
     for (const item of line.items) {
-      if (item.sep) div.append(" " + item.sep + " ");
-      else if (div.childNodes.length) div.append("  ");
+      if (div.childNodes.length) div.append("  ");
       const span = document.createElement("span");
-      span.title = item.key;
+      span.title = item.tip;
       span.textContent = item.text;
       div.appendChild(span);
     }
-    if (line.unit && line.items.length) div.append(" " + line.unit);
     return div;
   }
 

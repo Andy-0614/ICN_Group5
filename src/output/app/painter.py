@@ -45,6 +45,7 @@ class Painter:
         canvas.bind("<ButtonRelease-1>", self._release_press, add="+")
         # 滑鼠停在帶有 tip_ 開頭 tag 的項目上 就在旁邊浮出 tag 後面的名稱
         self.pointer: tuple[int, int] | None = None
+        self.tips: dict[str, str] = {}
         canvas.bind("<Motion>", self._on_motion)
         canvas.bind("<Leave>", self._on_leave)
 
@@ -66,7 +67,7 @@ class Painter:
                  for tag in self.canvas.gettags(item) if tag.startswith(TIP_PREFIX)]
         if not names:
             return
-        label = names[-1]
+        label = self.tips.get(names[-1], names[-1])
         width = text_image(label, TIP_SIZE, theme.BG).width + 2 * TIP_PAD
         left = min(x + TIP_OFFSET_X, self.canvas.winfo_width() - width - 4)
         top = y + TIP_OFFSET_Y

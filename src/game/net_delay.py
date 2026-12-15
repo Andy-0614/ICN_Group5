@@ -30,7 +30,20 @@ DIGITS = 3
 PARTS = ("dproc", "dqueue", "dtrans", "dprop")
 KEYS = {"dproc": "ch1_p55_dproc", "dqueue": "ch1_p55_dqueue", "dtrans": "ch1_p56_dtrans", "dprop": "ch1_p56_dprop"}
 TOTAL_KEY = "ch1_p56_dtotal"
-RTT_KEYS = ("ch3_p90_estimated_rtt", "ch3_p90_dev_rtt", "ch3_p90_timeout")
+# 滑鼠移上去浮出的字 變數名稱加上意義或公式 / hover text: variable name plus meaning or formula
+TIPS = {
+    "ch1_p55_dproc": "ch1_p55_dproc (ms)",
+    "ch1_p55_dqueue": "ch1_p55_dqueue (ms)",
+    "ch1_p56_dtrans": "ch1_p56_dtrans = L / R (ms)",
+    "ch1_p56_dprop": "ch1_p56_dprop = RTT / 2 (ms)",
+    "ch1_p56_dtotal": "ch1_p56_dtotal = dproc + dqueue + dtrans + dprop (ms)",
+    "ch1_p60_intensity": "ch1_p60_intensity = La / R",
+    "ch1_p67_loss": "ch1_p67_loss (%)",
+    "ch1_p70_throughput": "ch1_p70_throughput (bps)",
+    "ch3_p90_estimated_rtt": "ch3_p90_estimated_rtt = EstimatedRTT (ms)",
+    "ch3_p90_dev_rtt": "ch3_p90_dev_rtt = DevRTT (ms)",
+    "ch3_p90_timeout": "ch3_p90_timeout = EstimatedRTT + 4 * DevRTT (ms)",
+}
 # EstimatedRTT = (1 - ALPHA) * EstimatedRTT + ALPHA * SampleRTT / DevRTT 的 BETA / ch3 p89-90
 ALPHA, BETA, DEV_FACTOR = 0.125, 0.25, 4
 THROUGHPUT_WINDOW = 10.0
@@ -54,16 +67,12 @@ class Delay:
     # 每一項帶著變數名稱 key 讓畫面能在滑鼠移上去時顯示 sep 是這一項前面的符號
     def items(self, show: set[str] | None = None) -> list[dict]:
         parts = self.rounded()
-        items = [{"key": KEYS[name], "sep": "+", "text": f"{parts[KEYS[name]]:.{DIGITS}f}"}
-                 for name in PARTS if show is None or KEYS[name] in show]
-        if show is None or TOTAL_KEY in show:
-            items.append({"key": TOTAL_KEY, "sep": "=" if items else "", "text": f"{parts[TOTAL_KEY]:.{DIGITS}f}"})
-        if items:
-            items[0]["sep"] = ""
-        return items
+        keys = [KEYS[name] for name in PARTS] + [TOTAL_KEY]
+        return [{"key": key, "text": f"{parts[key]:.{DIGITS}f}", "tip": TIPS[key]}
+                for key in keys if show is None or key in show]
 
     def text(self, show: set[str] | None = None) -> str:
-        return line_text(self.items(show), "ms")
+        return line_text(self.items(show))
 
 
 # Exponential smoothing so the numbers on the monitor do not jump around.
@@ -72,13 +81,9 @@ def smooth(old: float | None, sample: float) -> float:
     return sample if old is None else old + SMOOTHING * (sample - old)
 
 
-# 平常只顯示數字 變數名稱與意義在滑鼠移上去時才顯示（每項的 key）
-# 把一行的項目接成文字 sep 前後各一個空格 沒有 sep 的項目之間隔兩個空格 有內容才加單位
-def line_text(items: list[dict], unit: str) -> str:
-    text = ""
-    for item in items:
-        text += (f" {item['sep']} " if item["sep"] else "  " if text else "") + item["text"]
-    return f"{text} {unit}" if text and unit else text
+# 平常只顯示數字 連等式與單位都不寫 變數名稱與意義放在每項的 tip 滑鼠移上去才顯示
+def line_text(items: list[dict]) -> str:
+    return "  ".join(item["text"] for item in items)
 
 
 # 1500 bps -> "1.5 kbps"
@@ -176,13 +181,8 @@ class DelayBoard:
             values = delay.rounded() | self._extra(digest)
             kept = {key: value for key, value in values.items() if show is None or key in show}
             first, second = delay.items(show), self._extra_items(digest, show)
-            return kept | {"text": line_text(first, "ms"), "extra": line_text(second, "ms" if self._has_rtt(second) else ""),
-                           "line1": {"items": first, "unit": "ms" if first else ""},
-                           "line2": {"items": second, "unit": "ms" if self._has_rtt(second) else ""}}
-
-    @staticmethod
-    def _has_rtt(items: list[dict]) -> bool:
-        return any(item["key"] in RTT_KEYS for item in items)
+            return kept | {"text": line_text(first), "extra": line_text(second),
+                           "line1": {"items": first}, "line2": {"items": second}}
 
     def _extra(self, digest: str) -> dict:
         bps = self._throughput(digest)
@@ -204,12 +204,7 @@ class DelayBoard:
             ("ch1_p67_loss", f"{data['ch1_p67_loss']:.1f}%"),
             ("ch1_p70_throughput", rate_text(data["ch1_p70_throughput"])),
             ("ch3_p90_estimated_rtt", f"{data['ch3_p90_estimated_rtt']:.2f}"),
-            ("ch3_p90_dev_rtt", f"{DEV_FACTOR}\u00d7{data['ch3_p90_dev_rtt']:.2f}"),
+            ("ch3_p90_dev_rtt", f"{data['ch3_p90_dev_rtt']:.2f}"),
             ("ch3_p90_timeout", f"{data['ch3_p90_timeout']:.2f}"),
         )
-        items = [{"key": key, "sep": "", "text": text} for key, text in pieces if show is None or key in show]
-        # 三個 RTT 項目都開著時寫成 Estimated + 4Dev = Timeout 的算式
-        if sum(item["key"] in RTT_KEYS for item in items) == len(RTT_KEYS):
-            for item, sep in zip(items[-3:], ("", "+", "=")):
-                item["sep"] = sep
-        return items
+        return [{"key": key, "text": text, "tip": TIPS[key]} for key, text in pieces if show is None or key in show]
